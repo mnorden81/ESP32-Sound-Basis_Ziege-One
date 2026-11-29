@@ -12,6 +12,8 @@ on:
   push:
     branches: [ main, master ]
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
 
 jobs:
@@ -29,6 +31,8 @@ jobs:
     name: Build ESP32 firmware (esp32dev)
     needs: rc-common
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
 
@@ -48,6 +52,25 @@ jobs:
         with:
           name: ESP32-RC-Sound-firmware
           path: .pio/build/esp32dev/firmware.bin
+
+      # Web-Flasher: Bei einem veroeffentlichten Release die Einzelteile
+      # (Bootloader, Partitionen, boot_app0, App) an das Release haengen.
+      # Der PiperPilot-Web-Flasher holt dort nur freigegebene Versionen ab.
+      # Getrennte Teile statt Komplett-Image: Einstellungen bleiben erhalten.
+      - name: An Release anhaengen (Web-Flasher)
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHIP: esp32
+          BUILD: .pio/build/esp32dev
+        run: |
+          mkdir -p flasher
+          cp "$BUILD/bootloader.bin" "flasher/$CHIP-bootloader.bin"
+          cp "$BUILD/partitions.bin" "flasher/$CHIP-partitions.bin"
+          cp "$BUILD/firmware.bin"   "flasher/$CHIP-app.bin"
+          cp "$(find ~/.platformio/packages -name boot_app0.bin | head -n1)" "flasher/$CHIP-boot_app0.bin"
+          ls -l flasher
+          gh release upload "${{ github.event.release.tag_name }}" flasher/*.bin --clobber --repo "$GITHUB_REPOSITORY"
 
   host-tests:
     name: Host tests (native/Unity)
