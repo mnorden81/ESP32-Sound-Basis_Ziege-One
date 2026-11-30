@@ -2,6 +2,10 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.27
+- Fix: Lua-Ordner „Sound-Zuordnung“: Die Auswahl „Datei“ übernimmt die gewählte Datei jetzt sichtbar. Bisher stand die aktuelle Datei vorne in der Liste; nach der Auswahl hat das Modul neu sortiert, das ELRS-Lua behält aber seine alte Liste und zeigte darum wieder den alten Namen (die Zuordnung wirkte „nicht übernommen“, ein zweiter Versuch konnte eine falsche Datei treffen). Jetzt bleibt die Liste immer alphabetisch und jede Datei auf ihrer Position. Fehlt die aktuelle Datei oder passt sie nicht mehr in die Liste (max. 20 Dateien / 200 Zeichen), steht sie ganz hinten. Gleich in allen Soundmodulen.
+- Noch nicht auf Hardware getestet.
+
 ## v7.25 (RC_Common 1.5.2)
 - Neu: Funk (ESP-NOW) wie Multiswitch v5.04 und CRSF-Router. RC-System 5 = „CRSF + Funk senden (Zentrale)“, 6 = „CRSF aus Funk (Teilnehmer)“, Port A bleibt dann frei. Web-UI: Karte „Funk“ in den Einstellungen und Tab „Funk“ mit Verbindungsanzeige. Lua: Ordner „Funk“.
 - Lua: statt 24 Ordnern „Sound 1“ … „Sound 24“ ein Ordner „Sounds“ mit Auswahl „Sound Nr“ (gleich in allen Soundmodulen). Feld-IDs neu durchnummeriert, 57 statt 185 Felder.
