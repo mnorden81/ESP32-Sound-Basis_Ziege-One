@@ -47,6 +47,7 @@
    GPIO 21: I2S_DOUT  |  GPIO 25: I2S_LRC  |  GPIO 26: I2S_BCLK
    Port B (nur V3, zusätzlich): GPIO 32 RX  |  GPIO 33 TX
      Schaltung (S.Port-Rolle): GPIO33 -[1N4148 Anode->Kathode]-> S.Port Signal <- GPIO32
+                                    + notwendig 10 kOhm von S.Port Signal nach GND
 
    ── Das Port-Modell (V3) ─────────────────────────────
    Port A = RC-Eingang, fest (CRSF oder SBUS-Familie).
