@@ -13,7 +13,7 @@ PST.register('mock_sound_basis', function (variant, ctx) {
   var boot = { hw: HW, rc: St.rc_system, portb: St.portb_role };
   var apActive = true;
   var snd = PST.soundCore({ C: C, store: 'SD-Karte', total: 7948206080, version: C.version,
-    pins: function () { return boot.hw < 2; }, sport: function () { return boot.portb === 2; } });
+    pins: function () { return boot.hw < 2; }, sport: function () { return boot.portb === 2; }, sportSel: function () { return St.portb_role === 2; } });
   // wie funkModeFromRc()/rcFromFunkMode() in config.h
   function funkMode(rc) { return rc === 5 ? 1 : rc === 6 ? 2 : 0; }
   function rcFromFunk(rc, m) { return m === 1 ? 5 : m === 2 ? 6 : (rc >= 4 && rc <= 6 ? 4 : rc); }

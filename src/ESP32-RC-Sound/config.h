@@ -121,6 +121,7 @@ struct ConfigData {
     int      PortC_GPS_Enabled; // 0=Aus,1=An - ersetzt die alte Kopplung an Hardware_Config==4
 
     uint8_t sport_poll_id[2];    // S.Port Physical Poll-ID Sensor 1+2 (z.B. 0xA1, 0x22)
+    uint8_t sport_src;           // v7.29: Index Zellen-Quelle (0 = Quelle 1+2), NVS "spsrc"
 
     // Diese zwei Felder stammen aus einem nie fertig implementierten
     // Entwurf fuer "Ebenenumschaltung" (2 dedizierte Kanaele: Um-Kanal
