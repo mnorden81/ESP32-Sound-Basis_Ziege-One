@@ -53,6 +53,7 @@ void Reset_all() {
     for (int i = 0; i < RCSOUND_NUM_GROUPS; i++) { config.SBUS_Gruppen_Channel[i] = 999; config.SBUS_Gruppen_Mode[i] = 0; }
     config.sport_poll_id[0]       = 0xA1;   // Physical ID 0x02 (Werkseinstellung Sensor 1)
     config.sport_poll_id[1]       = 0x22;   // Physical ID 0x03 (Sensor 2 umprogrammiert)
+    config.sport_src              = 0;      // v7.29: Quelle 1+2
     // Port B und Port C starten bewusst deaktiviert (siehe
     // Migrationshinweis in config.h) - PortB_Baud bekommt trotzdem einen
     // sinnvollen Platzhalter, damit ein spaeteres Umschalten auf CRSF ohne
@@ -246,6 +247,7 @@ void loadConfig() {
     }
     config.sport_poll_id[0]       = (uint8_t)p.getInt("spid0", 0xA1);
     config.sport_poll_id[1]       = (uint8_t)p.getInt("spid1", 0x22);
+    config.sport_src              = sportSourceClamp(p.getInt("spsrc", 0));   // v7.29
     config.Source_Ebenen_Um_Kanal = p.getInt("ebum", 999);
     config.Source_Ebenen_Kanal    = p.getInt("ebk",  999);
     config.Hardware_Config        = p.getInt("hwcfg",0);
@@ -355,6 +357,7 @@ void saveConfigForce() {
     p.putBytes("sfiles", config.Sound_File, sizeof(config.Sound_File));
     p.putInt("spid0",(int)config.sport_poll_id[0]);
     p.putInt("spid1",(int)config.sport_poll_id[1]);
+    p.putInt("spsrc",(int)config.sport_src);   // v7.29
     p.putInt("ebum", config.Source_Ebenen_Um_Kanal);
     p.putInt("ebk",  config.Source_Ebenen_Kanal);
     p.putInt("hwcfg",config.Hardware_Config);

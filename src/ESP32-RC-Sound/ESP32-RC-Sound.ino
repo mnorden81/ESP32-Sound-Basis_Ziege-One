@@ -114,7 +114,7 @@
 #include "sound_map.h"
 #include <new>
 
-uint16_t Version = 728;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 729;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -353,12 +353,16 @@ void handleSound(uint8_t idx, XT_Wav_Class* snd);
 //   47: Sel Platz (nur Auswahl, nicht gespeichert)  48: Sel Datei  49: Sel Groesse (nur Anzeige)
 //  50: Folder Funk {51..57}: 51 Betrieb, 52 Kennung, 53 Kanal, 54 Leistung,
 //      55 Kanaele alle (Zentrale), 56 Rueckkanal (Teilnehmer), 57 Info Verbindung
+//  v7.29 im Ordner Einstellungen: 58 LiPo Sensor 1, 59 LiPo Sensor 2,
+//      60 LiPo Quelle (nur sichtbar, wenn Port B S.Port ist)
 static constexpr uint8_t SOUNDS_FI        = 16;
 static constexpr uint8_t SETTINGS_FI      = 24;
 static constexpr uint8_t SOUNDMAP_FI      = 46;
 static constexpr uint8_t FUNK_FI          = 50;
-static constexpr uint8_t CRSF_PARAM_COUNT = 57;
-static_assert(FUNK_FI + 7 == CRSF_PARAM_COUNT, "Lua-Feldnummern nicht lueckenlos");
+static constexpr uint8_t LIPO_FI          = 58;   // v7.29
+static constexpr uint8_t CRSF_PARAM_COUNT = 60;
+static_assert(FUNK_FI + 7 + 1 == LIPO_FI, "Lua-Feldnummern nicht lueckenlos");
+static_assert(LIPO_FI + 2 == CRSF_PARAM_COUNT, "Lua-Feldnummern nicht lueckenlos");
 
 
 // ── CRSF-Geraeteadresse + Ping-Slot aus der WM-Adresse (Wilhelm-Meier-Schema) ──
@@ -746,6 +750,12 @@ static void    luaSetPortBRole(uint8_t, uint8_t v) {
     Serial.printf("!!! Port B Rolle -> %s (wirkt erst nach Neustart) – NEUSTART ERFORDERLICH !!!\n", uartRoleName(v));
 }
 static uint8_t luaGetPortBBaud(uint8_t)             { return uartBaudToIndex(config.PortB_Baud); }
+// v7.29: S.Port-Sensoren (RC_Common 1.6.0), wirken sofort, sichtbar bei Port B = S.Port
+static uint8_t luaGetSportId(uint8_t a)             { uint8_t x = sportPollToIndex(config.sport_poll_id[a]); return x < SPORT_ID_COUNT ? x : 1; }
+static void    luaSetSportId(uint8_t a, uint8_t v)  { config.sport_poll_id[a] = sportPollFromIndex(v); markDirty(); }
+static uint8_t luaGetSportSrc(uint8_t)              { return config.sport_src; }
+static void    luaSetSportSrc(uint8_t, uint8_t v)   { config.sport_src = sportSourceClamp(v); markDirty(); }
+static void    luaViewSport(uint8_t, LuaView& v, char*) { if (uartRoleClamp(config.PortB_Role) != UROLE_SPORT) v.hidden = true; }
 static void    luaSetPortBBaud(uint8_t, uint8_t v) {
     config.PortB_Baud = uartBaudFromIndex(v); markDirty();
     Serial.printf("!!! Port B Baudrate -> %u (wirkt erst nach Neustart) – NEUSTART ERFORDERLICH !!!\n", (unsigned)config.PortB_Baud);
@@ -948,6 +958,10 @@ static void buildLuaMenu() {
     m.select(F + 5, F, "Kanaele alle (Neustart)", FUNK_RATE_OPTIONS, luaGetFunk, luaSetFunk, 3)->view = luaViewFunkRate;
     m.select(F + 6, F, "Rueckkanal (Neustart)", "Aus;An", luaGetFunk, luaSetFunk, 4)->view = luaViewFunkBack;
     m.info(F + 7, F, "Verbindung", "")->view = luaViewFunkInfo;
+    // v7.29: LiPo-Sensoren im Ordner Einstellungen
+    m.select(LIPO_FI,     SETTINGS_FI, "LiPo Sensor 1", sportPollOptions(), luaGetSportId, luaSetSportId, 0)->view = luaViewSport;
+    m.select(LIPO_FI + 1, SETTINGS_FI, "LiPo Sensor 2", sportPollOptions(), luaGetSportId, luaSetSportId, 1)->view = luaViewSport;
+    m.select(LIPO_FI + 2, SETTINGS_FI, "LiPo Quelle", sportSourceOptions(), luaGetSportSrc, luaSetSportSrc)->view = luaViewSport;
 }
 
 void setup() {
@@ -1050,6 +1064,7 @@ void setup() {
     // Port A CRSF ist), S.Port = LiPo-Sensoren, GPS, Raw = UART offen.
     // portBFreeSerial() ist immer der UART, den Port A nicht belegt.
     sportLipoUsePollIds(config.sport_poll_id);
+    sportLipoUseSourceIndex(&config.sport_src);   // v7.29
     portB.ser  = portBFreeSerial();
     portB.role = PortB_Role_boot;
     portB.baud = PortB_Baud_boot;
