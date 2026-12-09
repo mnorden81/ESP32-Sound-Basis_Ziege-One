@@ -111,10 +111,11 @@
 #include "src/RC_Common/lua_menu.h"       // CRSF-/Lua-Menue als Tabelle
 #include "src/RC_Common/wifi_failsafe.h"
 #include "src/RC_Common/funk_link.h"     // v7.25: Funk (ESP-NOW)
+#include "src/RC_Common/factory_reset.h" // v7.30: Werkseinstellung + Rueckhol-Kopie
 #include "sound_map.h"
 #include <new>
 
-uint16_t Version = 729;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 730;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -193,6 +194,10 @@ int      Source_Ebenen_Kanal_wert    = 0;
 #define I2S_BCLK 26
 #define I2S_LRC  25
 const uint8_t WifiPin = 13;
+// v7.30: BOOT-Taste des ESP32-DevKit (GPIO0) im Betrieb, nur V2/V3 - bei V1
+// ist GPIO0 ein Eingangs-Pin (Input_Pin[3]).
+const uint8_t FactoryBtnPin = 0;
+bool factoryBtnOn = false;
 
 // GPIO-Pins: Index 0-1 = CRSF RX/TX (immer), 2-5 = Eingangs-Pins
 // V1: {16,17, 22, 0, 2, 4}
@@ -360,9 +365,11 @@ static constexpr uint8_t SETTINGS_FI      = 24;
 static constexpr uint8_t SOUNDMAP_FI      = 46;
 static constexpr uint8_t FUNK_FI          = 50;
 static constexpr uint8_t LIPO_FI          = 58;   // v7.29
-static constexpr uint8_t CRSF_PARAM_COUNT = 60;
+static constexpr uint8_t FACTORY_FI       = 61;   // v7.30: Ordner "Werkseinstellung" (61-64)
+static constexpr uint8_t CRSF_PARAM_COUNT = 64;
 static_assert(FUNK_FI + 7 + 1 == LIPO_FI, "Lua-Feldnummern nicht lueckenlos");
-static_assert(LIPO_FI + 2 == CRSF_PARAM_COUNT, "Lua-Feldnummern nicht lueckenlos");
+static_assert(LIPO_FI + 2 + 1 == FACTORY_FI, "Lua-Feldnummern nicht lueckenlos");
+static_assert(FACTORY_FI + 3 == CRSF_PARAM_COUNT, "Lua-Feldnummern nicht lueckenlos");
 
 
 // ── CRSF-Geraeteadresse + Ping-Slot aus der WM-Adresse (Wilhelm-Meier-Schema) ──
@@ -962,11 +969,46 @@ static void buildLuaMenu() {
     m.select(LIPO_FI,     SETTINGS_FI, "LiPo Sensor 1", sportPollOptions(), luaGetSportId, luaSetSportId, 0)->view = luaViewSport;
     m.select(LIPO_FI + 1, SETTINGS_FI, "LiPo Sensor 2", sportPollOptions(), luaGetSportId, luaSetSportId, 1)->view = luaViewSport;
     m.select(LIPO_FI + 2, SETTINGS_FI, "LiPo Quelle", sportSourceOptions(), luaGetSportSrc, luaSetSportSrc)->view = luaViewSport;
+    // v7.30: Werkseinstellung (RC_Common factory_reset, gleich in allen Modulen)
+    factoryLuaAdd(m, FACTORY_FI);
+}
+
+// v7.30: Werkseinstellung (RC_Common factory_reset). Loescht den NVS-
+// Bereich "rcsound" bis auf die Hardware-Variante (hwcfg/hwcfgp) und startet
+// neu. Vorher Rueckhol-Kopie im zweiten NVS-Bereich.
+static void soundWipeFiles() {
+    static SoundFileInfo files[SND_LIST_MAX];
+    int n = soundListFiles(files, SND_LIST_MAX);
+    for (int i = 0; i < n; i++) soundMapCloseUsers(files[i].name);
+    if (!sdMutexTake(3000)) { Serial.println("Werkseinstellung: SD belegt, Sounds bleiben"); return; }
+    for (int i = 0; i < n; i++) SD.remove(String("/") + files[i].name);
+    sdMutexGive();
+    Serial.printf("Werkseinstellung: %d Sound-Dateien geloescht\n", n);
+}
+static const char* const FACTORY_NS[]   = {"rcsound"};
+static const char* const FACTORY_KEEP[] = {"hwcfg", "hwcfgp"};
+static const RcFactoryConfig FACTORY_CFG = {FACTORY_NS, 1, FACTORY_KEEP, 2, "ESP32-RC-Sound", true, soundWipeFiles};
+
+// BOOT-Taste im Betrieb (nur V2/V3), ausgewertet beim Loslassen:
+//   2-5 s = WLAN an/aus, 10-15 s = Werkseinstellung, > 15 s = abgebrochen.
+// Das Modul hat keine Status-LED, Rueckmeldung nur im Serial-Log.
+static FactoryButton bootBtn;
+static void checkFactoryButton(unsigned long now) {
+    if (!factoryBtnOn) return;
+    uint8_t ev = bootBtn.update(digitalRead(FactoryBtnPin) == LOW, now);
+    if (ev == FBTN_EV_WIFI) {
+        if (WebServerManager::isApActive()) { Serial.println("BOOT-Taste: WLAN aus"); WebServerManager::disableAP(); }
+        else                                { Serial.println("BOOT-Taste: WLAN an");  WebServerManager::enableAP(); }
+    } else if (ev == FBTN_EV_RESET) {
+        Serial.println("BOOT-Taste: Werkseinstellung");
+        rcFactoryRequest(RC_FACTORY_RESET);
+    }
 }
 
 void setup() {
     Serial.begin(115200);
     loadConfig();
+    rcFactoryBegin(FACTORY_CFG);   // v7.30
 
     strncpy(ssid,    config.WiFi_SSID,    sizeof(ssid)-1);    ssid[sizeof(ssid)-1]='\0';
     strncpy(password,config.WiFi_Password,sizeof(password)-1); password[sizeof(password)-1]='\0';
@@ -1003,6 +1045,8 @@ void setup() {
     }
 
     pinMode(WifiPin, INPUT_PULLUP);
+    factoryBtnOn = config.Hardware_Config != 0;   // v7.30
+    if (factoryBtnOn) pinMode(FactoryBtnPin, INPUT_PULLUP);
 
     // INPUT_PULLUP für Eingangs-Pins (V1/V2 only, GPIO16/17 bei CRSF überspringen)
     if (config.Hardware_Config < 2) {
@@ -1127,6 +1171,8 @@ void wifiFailsafeCheck() {
 // ======== Loop =======================================================
 void loop() {
     currentTime = millis();
+    rcFactoryLoop();     // v7.30: Werkseinstellung/Rueckholen, startet danach neu
+    checkFactoryButton(currentTime);
     if (WebServerManager::isApActive()) WebServerManager::Webpage();
 
     // Port B (S.Port/GPS) und Port C (GPS) einlesen (RC_Common, ohne aktive

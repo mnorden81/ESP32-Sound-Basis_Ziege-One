@@ -37,6 +37,15 @@ PST.register('mock_sound_basis', function (variant, ctx) {
     if (boot.portb === 3 || St.portc_gps) d.gps = { active: 1, speed: 12.4, sats: 9, fix: 1, baud: 9600, auto: 1, locked: 1, pinConflict: 0 };
     return d;
   }
+  // v7.30: Werkseinstellung mit Rueckhol-Kopie (NVS "rcsound"), Hardware-Variante
+  // (hwcfg/hwcfgp) bleibt, Sounds nur mit Haken. Rueckhol-Kopie holt keine Dateien zurueck.
+  var C0 = PST.copy(C);
+  var factory = PST.factory({ ap: 'ESP32-RC-Sound', sounds: true,
+    save: function () { return PST.copy(C); },
+    load: function (x) { PST.assign(C, x); St = C.settings; },
+    reset: function () { var v = C.version, h = St.hw_config, hp = St.hw_config_pending; PST.assign(C, C0); St = C.settings;
+      C.version = v; St.hw_config = h; St.hw_config_pending = hp; },
+    wipeSounds: function () { snd.setFiles([]); } });
   var routes = PST.merge({}, snd.routes);
   PST.merge(routes, {
     'GET /api/config': function () { St.hw_config = boot.hw; St.restart_pending = St.hw_config_pending !== boot.hw ? 1 : 0; C.funk.boot = funkMode(boot.rc); return PST.json(C); },
@@ -57,7 +66,7 @@ PST.register('mock_sound_basis', function (variant, ctx) {
     '/api/wifi_enable': function (q, b) { var d = PST.parseBody(b); apActive = d.on === true || d.on === 1 || d.on === '1' || d.on === 'true'; return PST.json({ ok: true, on: apActive }); }
   });
   function handle(m, path, q, b) {
-    var r = common.handle(m, path, q, b); if (r) return r;
+    var r = factory.handle(m, path, q) || common.handle(m, path, q, b); if (r) return r;
     var h = routes[m + ' ' + path] || routes[path];
     if (h) return h(q, b, m);
     return M.handle(m, path, q, b);
@@ -69,7 +78,7 @@ PST.register('mock_sound_basis', function (variant, ctx) {
   var funkCfg = { get id() { return C.funk.id; }, set id(v) { C.funk.id = v; }, get ch() { return C.funk.ch; }, set ch(v) { C.funk.ch = v; },
     get pwr() { return C.funk.pwr; }, set pwr(v) { C.funk.pwr = v; }, get rate() { return C.funk.rate; }, set rate(v) { C.funk.rate = v; },
     get back() { return !!C.funk.back; }, set back(v) { C.funk.back = v ? 1 : 0; } };
-  var lua = PST.mergeLua({ get: {}, set: {}, views: {} }, snd.lua, {
+  var lua = PST.mergeLua({ get: {}, set: {}, views: {} }, snd.lua, factory.lua, {
     get: {
       luaGetModAdr: function () { return St.modul_adr; }, luaGetGroupAdr: function (a) { return St['mkan_adr' + a]; },
       luaGetBusChannel: function (a) { var c = St[CH[a]]; return c === 999 ? 255 : c; },

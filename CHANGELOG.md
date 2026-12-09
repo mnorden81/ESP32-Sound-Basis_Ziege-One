@@ -2,6 +2,13 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.30 (RC_Common 1.7.0)
+- **Neu: Werkseinstellung mit Rückhol-Kopie** (gleich in allen Modulen, RC_Common `factory_reset`). Löscht den NVS-Bereich `rcsound` und startet neu. **Die Hardware-Variante bleibt jetzt erhalten** (bisher setzte „Werkseinstellung“ sie auf V1 zurück), ebenso Sound-Dateien und Backups auf der SD-Karte. Bisher startete das Modul danach nicht neu.
+- Nur mit Haken „Auch alle Sound-Dateien löschen“ (Web) bzw. Lua „Sounds mitloeschen“ werden alle WAV-Dateien auf der SD-Karte gelöscht.
+- Vorher legt das Modul eine Rückhol-Kopie der Einstellungen an (zweiter NVS-Bereich). „Letzten Reset rückgängig“ / Lua „Reset rueckgaengig“ spielt sie zurück.
+- Auslöser: Web-Tab „Einstellungen“, Karte „Werkseinstellung“ (ersetzt den alten Knopf unter „Voreinstellungen“); Lua-Ordner „Werkseinstellung“ (Felder 61–64, „Sicher?“ und innerhalb von 10 s „JA, jetzt“); BOOT-Taste (GPIO0) im Betrieb, nur Platine V2/V3: 2–5 s = WLAN an/aus, 10–15 s = Werkseinstellung, über 15 s = Abbruch.
+- Noch nicht auf Hardware getestet.
+
 ## v7.29 (RC_Common 1.6.0)
 - LiPo-Sensoren (FrSky FLVSS/MLVSS an einem Port mit Rolle S.Port) einstellbar: „LiPo Sensor 1“ und „LiPo Sensor 2“ wählen die Physical ID (ID 1–28, Werkseinstellung ID 2 = A1 und ID 3 = 22), „LiPo Quelle“ die Nummer der Zellspannungen im Sender (1+2 bis 15+16, Werkseinstellung 1+2). Haben mehrere Module LiPo-Sensoren, bekommt jedes Modul eine eigene Quelle, sonst überschreiben sich die Werte im Sender. Gleich in allen Modulen (RC_Common 1.6.0).
 - Lua: Ordner „Einstellungen“, Felder 58–60, nur sichtbar, wenn Port B S.Port ist. Web-UI Reiter „LiPo“: die IDs sind jetzt eine Auswahl statt Hex-Eingabe, dazu „LiPo Quelle“. Wirkt sofort. NVS `spsrc` neu, auch im Export/Import.
