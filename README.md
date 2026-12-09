@@ -156,13 +156,24 @@ Bibliotheksversionen sind in `platformio.ini` fest gepinnt. Die Partitionstabell
 
 ### WLAN aktivieren
 
-Drei Wege zum Access Point:
+Vier Wege zum Access Point:
 
 1. **GPIO 13 beim Einschalten kurz auf GND** — funktioniert immer, auch ganz ohne Sender
 2. **Schalter im Web-Tab „WiFi"** bzw. Lua „WLAN jetzt“ — wirkt sofort, ohne Neustart
-3. **Auto-Failsafe** — schaltet selbsttätig ein, wenn 5–240 s (Standard 60 s) kein gültiges RC-Signal anliegt
+3. **BOOT-Taste des ESP32-Boards im Betrieb** (ab v7.30, nur Platine V2/V3): 2–5 s halten und loslassen schaltet das WLAN an oder aus. Bei V1 ist GPIO0 ein Eingang, dort ist die Taste aus.
+4. **Auto-Failsafe** — schaltet selbsttätig ein, wenn 5–240 s (Standard 60 s) kein gültiges RC-Signal anliegt
 
 Der Failsafe schaltet **nur ein, nie automatisch wieder aus**. Das ist Absicht: sonst bräche eine laufende Konfiguration oder ein laufendes OTA-Update ab, sobald kurz wieder ein Signal hereinkommt.
+
+### Werkseinstellung (ab v7.30)
+
+Setzt alle Einstellungen zurück: 24 Sounds (Quelle, Modus, Lautstärke, Zuordnung), Motor, RC-System, Adresse, Gruppen, Port B/C, LiPo-Sensoren, WLAN-Name und Passwort, Gerätename und Funk-Kopplung. Die **Hardware-Variante (V1/V2/V3) bleibt**, ebenso die Sound-Dateien und Backups auf der SD-Karte, außer man setzt den Haken „Auch alle Sound-Dateien löschen“. Danach startet das Modul neu, WLAN wieder „ESP32-RC-Sound“, Passwort `123456789`, http://192.168.1.1.
+
+- **Weboberfläche:** Tab „Einstellungen“ → Karte „Werkseinstellung“ → „Zurücksetzen …“, dann „Ja, zurücksetzen“.
+- **Lua-Menü:** Ordner „Werkseinstellung“ → „Zuruecksetzen“ erst auf „Sicher?“, dann innerhalb von 10 s auf „JA, jetzt“.
+- **BOOT-Taste** (nur V2/V3): 10–15 s halten und loslassen, länger als 15 s = abgebrochen. Das Modul hat keine LED, also mitzählen.
+
+Vorher legt das Modul eine **Rückhol-Kopie** der Einstellungen an. „Letzten Reset rückgängig“ (Web) bzw. „Reset rueckgaengig“ (Lua) holt sie zurück, gelöschte Sound-Dateien aber nicht.
 
 ### Am Sender
 

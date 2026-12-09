@@ -14,6 +14,7 @@
 #include "sound_map.h"       // v7.24: Sound-Zuordnung
 #include "wav_check.h"       // v7.28: WAV-Kopf beim Hochladen pruefen
 #include "src/RC_Common/funk_link.h"   // v7.25: Funk (ESP-NOW)
+#include "src/RC_Common/factory_reset.h"   // v7.30: Werkseinstellung
 extern FunkLink funk;
 extern uint8_t FunkMode_boot;
 #include <new>
@@ -212,7 +213,6 @@ select.miss{border-color:var(--red)}
       <button class="btn btn-s" onclick="xget('/setpwm',0,function(){loadConfig();})">PWM</button>
     </div>
     <button class="btn btn-s" style="margin-top:6px" onclick="xget('/setpin',0,function(){loadConfig();})">PIN</button>
-    <button class="btn btn-r" style="margin-top:6px" onclick="if(confirm('Werkseinstellung laden?'))xget('/reset',0,function(){loadConfig();})">Werkseinstellung</button>
   </div>
   <!-- Loop-/Standgas-/Start-Sound-Dateien verwalten (Upload+Loeschen),
        analog zur Sound-Datei-Verwaltung im Tab "Sounds". -->
@@ -552,6 +552,11 @@ select.miss{border-color:var(--red)}
        landet im inaktiven OTA-Segment, Modul startet danach neu. Schlaegt
        der Upload fehl/wird er abgebrochen, bootet unveraendert mit der
        bisherigen Firmware weiter (siehe src/RC_Common/web_common.cpp). -->
+  <!-- v7.30: Werkseinstellung mit Rueckhol-Kopie (RC_Common rcFactoryCard) -->
+  <div class="card" style="margin-top:10px">
+    <div class="card-title">Werkseinstellung</div>
+    <div id="rc-factory"></div>
+  </div>
   <div class="card" id="c-ota" style="margin-top:10px">
     <div class="card-title">Firmware-Update (OTA)</div>
     <div style="font-size:12px;color:var(--sub);margin-bottom:10px">
@@ -752,6 +757,11 @@ select.miss{border-color:var(--red)}
 
 </main>
 <script src="/rc_common.js"></script>
+<script>
+rcFactoryCard(document.getElementById('rc-factory'),{btn:'btn btn-r',btn2:'btn btn-s',
+  items:['24 Sounds: Quelle, Modus, Lautstärke, Zuordnung','Motor-Einstellungen','RC-System, Adresse, Gruppen','Port B/C, LiPo-Sensoren','WLAN-Name, Passwort, Gerätename','Funk-Kopplung'],
+  keep:'Hardware-Variante, Sound-Dateien auf der SD-Karte (außer mit Haken unten), Backups'});
+</script>
 <script>
 var cfg={}, dbg={}, curSnd=1, lipoTmr=0;
 var TABS=['motor','sounds','store','settings','funk','wifi','lipo','debug'];   // v7.25: Funk
@@ -1894,6 +1904,7 @@ void WebServerManager::begin(const char* apSsid, const char* apPassword) {
   // Modulen. Schreibt in das inaktive OTA-Segment, nicht auf die SD-Karte.
   webCommonRegister(server);
   funk.registerWeb(server);   // v7.25: GET /api/funk, POST /api/funk/reset
+  rcFactoryRegister(server);   // v7.30: /api/factory, Werkseinstellung + Rueckholen
   // Manueller WLAN-Schalter (Web-Tab "WiFi"/Lua "WLAN jetzt").
   server.on("/api/wifi_enable", HTTP_POST, []() { WebServerManager::handleApiWifiEnable(); });
   // Ein fehlgeschlagener AP-Start (z.B. WiFi-Treiber/Heap zum Zeitpunkt des
@@ -3073,7 +3084,6 @@ void WebServerManager::handleRequest() {
   // vorgang laeuft ueber die debounced+cooldown-geschuetzte Pruefung in
   // loop().
   if (uri == "/save")      { markDirty(); }
-  if (uri == "/reset")     { Reset_all(); }
   if (uri == "/setsbus")   { set_sbus(); }
   if (uri == "/setpwm")    { set_pwm(); }
   if (uri == "/setpin")    { set_pin(); }
