@@ -2,6 +2,12 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.31
+- **Absturz-Schutz für die Sound-Ausgabe** (gleicher Fix wie Multiswitch-Sound v1.21, dort auf Hardware getestet: keine Neustarts und WLAN-Abbrüche mehr). Die drei Sound-Tasks (I2SConsumer, I2SProducer, SDReader) haben jetzt 8 KB statt 4 KB Stack. Beim Multiswitch-Sound lief der Stack des Mischers über, das Modul startete in einer Schleife neu (TG1WDT) und das WLAN brach ab.
+- Der Mischpuffer (512 Byte) liegt jetzt fest im RAM statt auf dem Task-Stack.
+- Fehlermeldungen „i2s_write failed“ und „FillBuffer: no free slot“ erscheinen nur noch einmal pro Fehlerserie (vorher eine Zeile je Block, Dauerlauf im Log); danach meldet das Modul, wann es wieder läuft.
+- RAM: kostet 12 KB Heap. Noch nicht auf Hardware getestet.
+
 ## v7.30 (RC_Common 1.7.0)
 - **Neu: Werkseinstellung mit Rückhol-Kopie** (gleich in allen Modulen, RC_Common `factory_reset`). Löscht den NVS-Bereich `rcsound` und startet neu. **Die Hardware-Variante bleibt jetzt erhalten** (bisher setzte „Werkseinstellung“ sie auf V1 zurück), ebenso Sound-Dateien und Backups auf der SD-Karte. Bisher startete das Modul danach nicht neu.
 - Nur mit Haken „Auch alle Sound-Dateien löschen“ (Web) bzw. Lua „Sounds mitloeschen“ werden alle WAV-Dateien auf der SD-Karte gelöscht.
