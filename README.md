@@ -89,15 +89,27 @@ sound1.wav … sound24.wav               Zusatzsounds 1–24
 
 **Format:** 16-Bit-PCM-WAV, mono oder stereo, maximal 44.100 Hz. Am besten klingt **44.100 Hz Mono**: Das Modul gibt fest mit 44.100 Hz aus, solche Dateien laufen 1:1 ohne Umrechnung durch.
 
+**WAV-Prüfung und Löschschutz (ab v7.28):** Die Weboberfläche prüft beim Hochladen den Dateianfang und lehnt Dateien ab, die das Modul nicht abspielen kann (MP3 mit .wav-Endung, komprimiert, 24/32 Bit, mehr als 2 Kanäle, über 48 kHz, zu groß für den freien Speicher). Eine Datei, die noch auf einem Platz liegt, zeigt im Tab „Speicher“ „Belegt“ statt „Löschen“ und lässt sich nur über „Plätze leeren und löschen“ entfernen. Passende Dateien erzeugt die [Sound-Aufbereitung](#sound-aufbereitung-im-browser).
+
 Dateien lassen sich per Kartenleser kopieren oder direkt über die Weboberfläche hochladen und löschen — eine hochgeladene Datei wirkt sofort, ohne Neustart.
 
 ---
 
 ## Firmware flashen
 
-Ein neues Modul wird einmal per USB mit der Arduino IDE geflasht (Weg 1). Danach geht jedes Update bequem per WLAN (Weg 2). Die Einstellungen bleiben bei beiden Wegen erhalten, die Sounds liegen ohnehin auf der SD-Karte.
+Ein neues Modul wird einmal per USB geflasht, am einfachsten mit dem Web-Flasher (Weg 1), sonst mit der Arduino IDE (Weg 2). Danach geht jedes Update bequem per WLAN (Weg 3). Die Sounds liegen ohnehin auf der SD-Karte.
 
-### Weg 1: Arduino IDE (USB)
+### Weg 1: PiperPilot Web-Flasher (am einfachsten)
+
+1. ESP32-Board mit einem USB-**Datenkabel** an den PC stecken. Windows braucht evtl. einen Treiber für den USB-Seriell-Chip auf dem Board (CP210x von Silicon Labs oder CH340).
+2. In **Chrome** oder **Edge** den [PiperPilot Web-Flasher](https://mnorden81.github.io/PiperPilot-Web-Flasher/) öffnen (Firefox geht nicht).
+3. Bei **Sound-Basis** das Board **ESP32** wählen, **Installieren** klicken und den COM-Port des Moduls wählen.
+4. Fragt der Flasher, ob das Modul gelöscht werden soll („Erase device“), **nicht löschen** wählen: die Einstellungen bleiben erhalten. Löschen setzt alles auf Werkseinstellung (bei einem neuen Modul egal).
+5. Warten, bis die Installation fertig gemeldet wird. Fertig.
+
+Der Web-Flasher bietet immer das [neueste freigegebene Release](https://github.com/mnorden81/ESP32-Sound-Basis_Ziege-One/releases/latest) an, der Knopf **Vorschau** zeigt Weboberfläche und Lua-Menü dieser Version. Findet er das Modul nicht: die Taste **BOOT** (manchmal „IO0“) gedrückt halten, sobald er verbindet.
+
+### Weg 2: Arduino IDE (USB)
 
 **Einmalig einrichten**
 
@@ -125,10 +137,11 @@ Ein neues Modul wird einmal per USB mit der Arduino IDE geflasht (Weg 1). Danach
 
 **Wenn das Hochladen nicht klappt** („Failed to connect“): Sobald unten „Connecting…“ erscheint, die Taste **BOOT** (manchmal „IO0“) auf dem ESP32-Board gedrückt halten, bis die Prozentzahlen laufen. Dann noch einmal **Hochladen**.
 
-### Weg 2: Update per WLAN (OTA)
+### Weg 3: Update per WLAN (OTA)
 
 1. Die Datei `.bin` besorgen:
-   - aus GitHub: angemeldet oben auf **Actions** klicken, links den Workflow **CI** wählen, den obersten Lauf mit grünem Haken öffnen, unten unter **Artifacts** **ESP32-RC-Sound-firmware** herunterladen und entpacken. Darin liegt `firmware.bin`. Fehlt der Download (Artefakte werden nach 90 Tagen gelöscht): rechts oben **Run workflow** → **Run workflow**, nach ca. 3 Minuten ist ein neuer Lauf fertig.
+   - aus dem [neuesten Release](https://github.com/mnorden81/ESP32-Sound-Basis_Ziege-One/releases/latest): Datei `esp32-app.bin`,
+   - aus GitHub Actions: angemeldet oben auf **Actions** klicken, links den Workflow **CI** wählen, den obersten Lauf mit grünem Haken öffnen, unten unter **Artifacts** **ESP32-RC-Sound-firmware** herunterladen und entpacken. Darin liegt `firmware.bin`. Fehlt der Download (Artefakte werden nach 90 Tagen gelöscht): rechts oben **Run workflow** → **Run workflow**, nach ca. 3 Minuten ist ein neuer Lauf fertig.
    - oder in der Arduino IDE mit **Sketch → Kompilierte Binärdatei exportieren** (liegt dann im Sketch-Ordner unter `build/`, Datei `ESP32-RC-Sound.ino.bin`; die Dateien `…bootloader.bin` und `…partitions.bin` werden nicht gebraucht).
 2. WLAN des Moduls einschalten (ab Werk „WLAN dauerhaft an“, sonst siehe [WLAN aktivieren](#wlan-aktivieren)). Name **ESP32-RC-Sound**, Passwort `123456789` (falls nicht geändert).
 3. Mit Handy oder PC in dieses WLAN gehen und im Browser http://192.168.1.1 öffnen.
@@ -138,7 +151,7 @@ Schlägt das Update fehl oder wird es abgebrochen, bleibt die bisherige Firmware
 
 > **Praxistipp:** OTA möglichst mit über ESC/Akku bestromtem Modul durchführen. Manche USB-Anschlüsse liefern beim Flash-Schreiben nicht genug Strom; ein Brownout-Reset bricht den Upload ab.
 
-GitHub baut für dieses Modul nur die Update-Datei, kein Komplett-Image. Ein ganz neues Modul geht deshalb nur über Weg 1.
+GitHub baut für dieses Modul kein Komplett-Image zum Selbstflashen. Ein ganz neues Modul geht über den Web-Flasher (Weg 1) oder die Arduino IDE (Weg 2).
 
 ### PlatformIO (für Entwickler)
 
@@ -237,7 +250,7 @@ docs/                    Projektbeschreibung (Word)
 
 ## Versionsstand
 
-Aktuell: **v7.24**. Alle Versionen mit Änderungen: [CHANGELOG.md](CHANGELOG.md).
+Aktuell: **v7.31**. Jede neue Version oben in der CHANGELOG.md wird beim Merge automatisch als Release für den Web-Flasher freigegeben. Alle Versionen mit Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier.
 
