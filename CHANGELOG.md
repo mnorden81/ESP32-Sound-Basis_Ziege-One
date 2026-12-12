@@ -6,6 +6,7 @@ Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getre
 - **Neu: Port-Rolle „Leck“ (Leckagesensor)** an Port B (GPIO32 RX / GPIO33 TX, nur V3), gleich in allen Modulen (RC_Common `leak_sensor`). Fühler (z. B. Seeed Grove Water Sensor) an RX und GND, wahlweise TX als Versorgung. Einstellungen: Versorgung „Ohne VCC“ (interner Pull-up) oder „TX als VCC“ (empfindlicher), „Alarm nach“ 1–30 s, Schwelle 1,0–3,0 V oder Digital (GPIO32 ist ein ADC-Pin), Telemetrie-ID (Werkseinstellung 5) und ein 10-s-Test-Alarm. Telemetrie als CRSF-Temperatur: 100 = Alarm, 0 = trocken.
 - Lua: Ordner „Einstellungen“, Felder 65–70, nur sichtbar, wenn Port B die Rolle Leck hat. Web-UI: Zeilen unter Port B mit Live-Status (1 s), wirken sofort. NVS `lkmode`, `lksec`, `lktid`, `lkthr`, auch im Export/Import. Rollenwechsel wirkt nach Neustart.
 - **OTA-Update wie beim Multiswitch-Sound:** Während des Hochladens sperrt ein Fenster die Seite, danach „Update erfolgreich“ und Neuladen nach 15 s. Merged-.bin oder zu große Dateien werden vorher abgelehnt.
+- Platz im Flash: Die Weboberfläche liegt jetzt gzip-gepackt im Programm (97 KB → 27 KB, `tools/webpage_gz.py`, Quelle `src/ESP32-RC-Sound/webpage.h`, CI prüft). Mit Core 3.0.7 war das Programm sonst 7 KB zu groß.
 - Noch nicht auf Hardware getestet.
 
 ## v7.31
