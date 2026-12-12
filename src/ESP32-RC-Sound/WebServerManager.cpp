@@ -501,6 +501,8 @@ select.miss{border-color:var(--red)}
       Steht Port B auf GPS, bleibt Port C aus (nur ein GPS). Port C laeuft per
       SoftwareSerial und kann deshalb nur GPS (kein CRSF, kein S.Port).
     </div>
+    <!-- v7.32: Leckagesensor, Zeilen aus rc_common.js (rcLeakRows), nur bei Rolle Leck -->
+    <div id="leak-rows" style="display:none;margin-top:8px"></div>
   </div>
   <button class="btn btn-p" onclick="saveSettings()">Speichern</button>
 
@@ -963,6 +965,15 @@ function onPortBMode(){
   if (PORTB_BAUD_DEFAULTS[m] !== undefined && PORTB_BAUD_DEFAULTS[m] !== 0 && m !== 4) rcFillBaud(document.getElementById('portb-baud'), PORTB_BAUD_DEFAULTS[m]);
   var row = document.getElementById('row-portb-baud');
   if (row) row.className = 'row'+(m===0?' hidden':'');
+  var lk = document.getElementById('leak-rows');   // v7.32: Leckagesensor
+  if (lk) lk.style.display = (m===5) ? '' : 'none';
+}
+// v7.32: Leckagesensor (RC_Common rcLeak*), wirkt sofort ohne "Speichern"
+function leakPost(o){
+  xpost('/api/config',o,function(r){
+    try{var p=JSON.parse(r);if(p.ok){toast(o.leak_test?'Test-Alarm 10 s':'Leckagesensor gespeichert');return;}}catch(e){}
+    toast('Fehler',1);
+  });
 }
 
 // ─── Sound-Tabs ──────────────────────────────────────────────────────────
@@ -1081,6 +1092,9 @@ function loadConfig(){
     fillSelFlat('portb-mode', s.portb_options);
     PORTB_BAUD_DEFAULTS = s.portb_baud_defaults || {};
     sv('portb-mode', s.portb_role); rcFillBaud(document.getElementById('portb-baud'), s.portb_baud); sv('portc-gps', s.portc_gps);
+    var lk=document.getElementById('leak-rows');   // v7.32: Leckagesensor
+    if(lk&&!lk._leak){ rcLeakRows(lk,{lbl:'lbl',btn:'btn btn-s',post:leakPost}); rcLeakPoll(lk,'/api/debug',function(d){return d.leak;}); }
+    rcLeakFill(lk,s);
     onPortBMode();
     onRcSys(); onHwCfg();
     if(cfg.funk) fillFunk(cfg.funk);   // v7.25
@@ -1616,6 +1630,7 @@ function importConfigData(data){
     // portb_mode: Sicherungen bis v7.20 (alte Nummern, Geraet rechnet um)
     portb_role:s.portb_role, portb_mode:(s.portb_role===undefined?s.portb_mode:undefined),
     portb_baud:s.portb_baud, portc_gps:s.portc_gps,
+    leak_mode:s.leak_mode, leak_sec:s.leak_sec, leak_tid:s.leak_tid, leak_thr:s.leak_thr,   // v7.32
     ssid:w.ssid, pass:w.pass, ip:w.ip, device:w.device,
     poll_id0:sp.poll_id0, poll_id1:sp.poll_id1, sport_src:sp.sport_src,
     funk_mode:(data.funk||{}).mode, funk_id:(data.funk||{}).id, funk_ch:(data.funk||{}).ch,
@@ -2158,6 +2173,8 @@ void WebServerManager::handleApiConfigPost() {
   }
   // v7.29: Zellen-Quelle (Index 0..7, RC_Common sportSourceOptions())
   if (jsonGetInt(body, "sport_src", v)) { config.sport_src = sportSourceClamp(v); changed=true; }
+  // v7.32: Leckagesensor (wirkt sofort), leak_test = 10 s Test-Alarm
+  if (leakConfigApply(body, config.Leak)) changed = true;
 
   // v7.16: nur noch markDirty() statt eines sofortigen, blockierenden
   // saveConfigForce() hier im HTTP-Handler - der eigentliche NVS-Schreib-
@@ -2223,6 +2240,7 @@ String WebServerManager::buildConfigJson() {
   }
   j += "],";
   j += "\"portc_gps\":"  + String(config.PortC_GPS_Enabled) + ",";
+  j += leakConfigJson(config.Leak) + ",";   // v7.32: Leckagesensor (RC_Common)
   j += "\"rc_system\":"  + String(config.Einkanal_RC_System)      + ",";
   j += "\"ek_channel\":" + String(config.Einkanal_Channel)        + ",";
   j += "\"ek_mode\":"    + String(config.Einkanal_mode)           + ",";
@@ -2953,6 +2971,7 @@ void WebServerManager::handleApiDebug() {
   // Der AKTIVE (Boot-)Wert, nicht der evtl. schon geaenderte, aber noch
   // nicht neu gestartete config.PortB_Role.
   j += "\"portb_role\":" + String(PortB_Role_boot) + ",";
+  if (leakIsActive()) j += leakStatusJson() + ",";   // v7.32: Leckagesensor (RC_Common)
   j += "\"sport\":{";
   j += "\"total_v\":"  + String(sportGetTotalVoltage(), 2)      + ",";
   j += "\"min_cell\":" + String(sportGetMinCell(), 3)           + ",";

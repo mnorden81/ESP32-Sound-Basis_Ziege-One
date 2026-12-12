@@ -42,6 +42,7 @@
 // 38400) oder Aus.
 #include "src/RC_Common/uart_roles.h"
 #include "src/RC_Common/funk_link.h"   // v7.25: Funk (ESP-NOW)
+#include "src/RC_Common/leak_sensor.h" // v7.32: Leckagesensor
 
 // "Mehrfachadress-Erweiterung": statt einer einzelnen Adresse mit
 // 2-Bit/Schalter-"Ebenen" werden bis zu RCSOUND_NUM_GROUPS unabhaengige
@@ -182,6 +183,7 @@ struct ConfigData {
     // v7.25: Funk-Einstellungen (NVS fkid/fkch/fkpwr/fkrate/fkback, RC_Common).
     // Ob Funk an ist, steht im RC-System (5 = Zentrale, 6 = Teilnehmer).
     FunkConfig Funk;
+    LeakConfig Leak;             // v7.32: Leckagesensor (Rolle Leck), NVS lk*
 };
 
 extern ConfigData    config;
