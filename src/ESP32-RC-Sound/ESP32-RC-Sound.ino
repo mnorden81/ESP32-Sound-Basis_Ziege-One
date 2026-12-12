@@ -115,7 +115,7 @@
 #include "sound_map.h"
 #include <new>
 
-uint16_t Version = 731;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 732;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -366,10 +366,12 @@ static constexpr uint8_t SOUNDMAP_FI      = 46;
 static constexpr uint8_t FUNK_FI          = 50;
 static constexpr uint8_t LIPO_FI          = 58;   // v7.29
 static constexpr uint8_t FACTORY_FI       = 61;   // v7.30: Ordner "Werkseinstellung" (61-64)
-static constexpr uint8_t CRSF_PARAM_COUNT = 64;
+static constexpr uint8_t LEAK_FI          = 65;   // v7.32: Leckagesensor (65-70, Ordner Einstellungen)
+static constexpr uint8_t CRSF_PARAM_COUNT = 70;
 static_assert(FUNK_FI + 7 + 1 == LIPO_FI, "Lua-Feldnummern nicht lueckenlos");
 static_assert(LIPO_FI + 2 + 1 == FACTORY_FI, "Lua-Feldnummern nicht lueckenlos");
-static_assert(FACTORY_FI + 3 == CRSF_PARAM_COUNT, "Lua-Feldnummern nicht lueckenlos");
+static_assert(FACTORY_FI + 3 + 1 == LEAK_FI, "Lua-Feldnummern nicht lueckenlos");
+static_assert(LEAK_FI + LEAK_LUA_FIELDS - 1 == CRSF_PARAM_COUNT, "Lua-Feldnummern nicht lueckenlos");
 
 
 // ── CRSF-Geraeteadresse + Ping-Slot aus der WM-Adresse (Wilhelm-Meier-Schema) ──
@@ -763,6 +765,9 @@ static void    luaSetSportId(uint8_t a, uint8_t v)  { config.sport_poll_id[a] = 
 static uint8_t luaGetSportSrc(uint8_t)              { return config.sport_src; }
 static void    luaSetSportSrc(uint8_t, uint8_t v)   { config.sport_src = sportSourceClamp(v); markDirty(); }
 static void    luaViewSport(uint8_t, LuaView& v, char*) { if (uartRoleClamp(config.PortB_Role) != UROLE_SPORT) v.hidden = true; }
+// v7.32: Leckagesensor, Felder nur sichtbar, wenn Port B die Rolle Leck hat
+static bool    leakRoleSelected() { return uartRoleClamp(config.PortB_Role) == UROLE_LECK; }
+static const LeakLuaHooks LEAK_HOOKS = {&config.Leak, markDirty, leakRoleSelected};
 static void    luaSetPortBBaud(uint8_t, uint8_t v) {
     config.PortB_Baud = uartBaudFromIndex(v); markDirty();
     Serial.printf("!!! Port B Baudrate -> %u (wirkt erst nach Neustart) – NEUSTART ERFORDERLICH !!!\n", (unsigned)config.PortB_Baud);
@@ -971,6 +976,8 @@ static void buildLuaMenu() {
     m.select(LIPO_FI + 2, SETTINGS_FI, "LiPo Quelle", sportSourceOptions(), luaGetSportSrc, luaSetSportSrc)->view = luaViewSport;
     // v7.30: Werkseinstellung (RC_Common factory_reset, gleich in allen Modulen)
     factoryLuaAdd(m, FACTORY_FI);
+    // v7.32: Leckagesensor (RC_Common leak_sensor, gleich in allen Modulen)
+    leakLuaAdd(m, LEAK_FI, SETTINGS_FI, &LEAK_HOOKS);
 }
 
 // v7.30: Werkseinstellung (RC_Common factory_reset). Loescht den NVS-
@@ -1109,6 +1116,7 @@ void setup() {
     // portBFreeSerial() ist immer der UART, den Port A nicht belegt.
     sportLipoUsePollIds(config.sport_poll_id);
     sportLipoUseSourceIndex(&config.sport_src);   // v7.29
+    leakUseConfig(&config.Leak);                  // v7.32: Leckagesensor
     portB.ser  = portBFreeSerial();
     portB.role = PortB_Role_boot;
     portB.baud = PortB_Baud_boot;

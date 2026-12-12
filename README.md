@@ -63,7 +63,7 @@ Getestet auf gängigen ESP32-DevKit-Boards (PlatformIO-Board `esp32dev`), mit SD
 ### Port-Modell (V3)
 
 - **Port A** — RC-Eingang, fest belegt (CRSF oder SBUS-Familie)
-- **Port B** — zweiter Hardware-UART, Rolle frei wählbar: Aus, S.Port-Master, CRSF (zweite Instanz), GPS (ab v7.20), Hott (Menü vorhanden, Treiber offen) oder Raw-UART, je mit eigener Baudrate
+- **Port B** — zweiter Hardware-UART, Rolle frei wählbar: Aus, S.Port-Master, CRSF (zweite Instanz), GPS (ab v7.20), Hott (Menü vorhanden, Treiber offen), Raw-UART oder Leck (Leckagesensor, ab v7.32, siehe [RC-Leckagesensor](https://github.com/mnorden81/RC-Leckagesensor)), je mit eigener Baudrate
 - **Port C** — GPS für CRSF-Telemetrie, unabhängig zuschaltbar. Nur GPS möglich: Port C läuft per SoftwareSerial, weil der ESP32 keinen dritten freien Hardware-UART hat. Steht Port B auf GPS, bleibt Port C aus.
 
 > **Achtung:** Port C (GPS) und die SBUS-Familie belegen beide GPIO 27. Bei gleichzeitiger Aktivierung bleibt GPS deaktiviert und die Firmware meldet einen GPIO27-Konflikt. Für GPS das RC-System auf ELRS (CRSF) stellen.

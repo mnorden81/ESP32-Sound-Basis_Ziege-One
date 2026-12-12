@@ -17,6 +17,9 @@ PST.register('mock_sound_basis', function (variant, ctx) {
   // wie funkModeFromRc()/rcFromFunkMode() in config.h
   function funkMode(rc) { return rc === 5 ? 1 : rc === 6 ? 2 : 0; }
   function rcFromFunk(rc, m) { return m === 1 ? 5 : m === 2 ? 6 : (rc >= 4 && rc <= 6 ? 4 : rc); }
+  // v7.32: Rolle Leck (5) an Port B (GPIO32/33, ADC), aktiv erst nach Neustart
+  var leak = PST.leak({ cfg: St, selected: function () { return St.portb_role === 5; },
+    active: function () { return boot.portb === 5; }, adc: function () { return true; } });
   var common = PST.common({
     name: function () { return C.wifi.device; }, addr: function () { return St.modul_adr; },
     funkRole: function () { return boot.rc === 5 ? 'Zentrale' : (boot.rc === 6 ? 'Teilnehmer' : null); },
@@ -34,6 +37,7 @@ PST.register('mock_sound_basis', function (variant, ctx) {
     d.wifi = { active: apActive, bus_ok: true };
     if (boot.portb === 2) { d.sport.total_v = 11.82; d.sport.min_cell = 3.93; d.sport.cells = 3; d.sport.soc = 78;
       d.sport.packs[0] = { online: true, cells: 3, total: 11.82, min: 3.93, cv: [3.95, 3.94, 3.93, 0, 0, 0] }; }
+    var lk = leak.status(); if (lk) d.leak = lk;   // v7.32
     if (boot.portb === 3 || St.portc_gps) d.gps = { active: 1, speed: 12.4, sats: 9, fix: 1, baud: 9600, auto: 1, locked: 1, pinConflict: 0 };
     return d;
   }
@@ -52,6 +56,7 @@ PST.register('mock_sound_basis', function (variant, ctx) {
     'POST /api/config': function (q, b) {
       // Feldnamen wie handleApiConfigPost(): flach, Funk als funk_*
       var d = PST.parseBody(b), rest = {};
+      if (d.leak_test != null) { leak.test(+d.leak_test); delete d.leak_test; }   // v7.32
       Object.keys(d).forEach(function (k) {
         var f = /^funk_(.*)$/.exec(k);
         if (k === 'funk_mode') St.rc_system = rcFromFunk(St.rc_system, Math.min(2, +d[k]));
@@ -78,7 +83,7 @@ PST.register('mock_sound_basis', function (variant, ctx) {
   var funkCfg = { get id() { return C.funk.id; }, set id(v) { C.funk.id = v; }, get ch() { return C.funk.ch; }, set ch(v) { C.funk.ch = v; },
     get pwr() { return C.funk.pwr; }, set pwr(v) { C.funk.pwr = v; }, get rate() { return C.funk.rate; }, set rate(v) { C.funk.rate = v; },
     get back() { return !!C.funk.back; }, set back(v) { C.funk.back = v ? 1 : 0; } };
-  var lua = PST.mergeLua({ get: {}, set: {}, views: {} }, snd.lua, factory.lua, {
+  var lua = PST.mergeLua({ get: {}, set: {}, views: {} }, snd.lua, factory.lua, leak.lua, {
     get: {
       luaGetModAdr: function () { return St.modul_adr; }, luaGetGroupAdr: function (a) { return St['mkan_adr' + a]; },
       luaGetBusChannel: function (a) { var c = St[CH[a]]; return c === 999 ? 255 : c; },
