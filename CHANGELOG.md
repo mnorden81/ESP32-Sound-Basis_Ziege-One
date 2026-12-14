@@ -4,14 +4,14 @@ Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getre
 
 ## v7.33 (RC_Common 1.8.1)
 - **Fix Lua-Menü (RC_Common 1.8.1):** Die Auswahlfelder „LiPo Sensor 1/2“ (28 Physical IDs) ergeben eine 320 Byte lange Antwort, der Puffer in CRSF_ESP32 hatte nur 256 Byte. Bei jedem Laden des Lua-Menüs schrieb die Firmware über das Pufferende und zerstörte Speicher, auch wenn die Felder ausgeblendet waren (seit RC_Common 1.6.0). Folgen z. B. beim CRSF-Router: „WLAN jetzt“ zeigte „ID 2 (A1)“ statt Ein/Aus, WLAN ging nicht an. Puffer jetzt 512 Byte mit Längenprüfung, INFO-Felder auf 64 Byte begrenzt, Host-Test mit den echten LiPo-Optionen.
-- Noch nicht auf Hardware getestet.
+- Auf Hardware getestet (13.12.2026).
 
 ## v7.32 (RC_Common 1.8.0)
 - **Neu: Port-Rolle „Leck“ (Leckagesensor)** an Port B (GPIO32 RX / GPIO33 TX, nur V3), gleich in allen Modulen (RC_Common `leak_sensor`). Fühler (z. B. Seeed Grove Water Sensor) an RX und GND, wahlweise TX als Versorgung. Einstellungen: Versorgung „Ohne VCC“ (interner Pull-up) oder „TX als VCC“ (empfindlicher), „Alarm nach“ 1–30 s, Schwelle 1,0–3,0 V oder Digital (GPIO32 ist ein ADC-Pin), Telemetrie-ID (Werkseinstellung 5) und ein 10-s-Test-Alarm. Telemetrie als CRSF-Temperatur: 100 = Alarm, 0 = trocken.
 - Lua: Ordner „Einstellungen“, Felder 65–70, nur sichtbar, wenn Port B die Rolle Leck hat. Web-UI: Zeilen unter Port B mit Live-Status (1 s), wirken sofort. NVS `lkmode`, `lksec`, `lktid`, `lkthr`, auch im Export/Import. Rollenwechsel wirkt nach Neustart.
 - **OTA-Update wie beim Multiswitch-Sound:** Während des Hochladens sperrt ein Fenster die Seite, danach „Update erfolgreich“ und Neuladen nach 15 s. Merged-.bin oder zu große Dateien werden vorher abgelehnt.
 - Platz im Flash: Die Weboberfläche liegt jetzt gzip-gepackt im Programm (97 KB → 27 KB, `tools/webpage_gz.py`, Quelle `src/ESP32-RC-Sound/webpage.h`, CI prüft). Mit Core 3.0.7 war das Programm sonst 7 KB zu groß.
-- Noch nicht auf Hardware getestet.
+- Auf Hardware getestet (13.12.2026).
 
 ## v7.31
 - **Absturz-Schutz für die Sound-Ausgabe** (gleicher Fix wie Multiswitch-Sound v1.21, dort auf Hardware getestet: keine Neustarts und WLAN-Abbrüche mehr). Die drei Sound-Tasks (I2SConsumer, I2SProducer, SDReader) haben jetzt 8 KB statt 4 KB Stack. Beim Multiswitch-Sound lief der Stack des Mischers über, das Modul startete in einer Schleife neu (TG1WDT) und das WLAN brach ab.
