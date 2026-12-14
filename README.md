@@ -283,6 +283,10 @@ Grund: Die enthaltene Audio-Engine von XTronical (`XT_I2S_Audio`) steht unter GP
 
 [Sound-Aufbereitung öffnen](https://raw.githack.com/mnorden81/ESP32-Sound-Basis_Ziege-One/main/werkzeuge/sound-aufbereitung.html#pcm) – prüft Audiodateien (WAV, MP3, M4A …) und wandelt sie passend für dieses Modul um: Sound-Basis (SD-Karte). Ohne Installation, auch am Handy; nichts wird hochgeladen, alles läuft im Browser. Die Dateien behalten ihren Namen (Umlaute und Leerzeichen werden wie im Modul ersetzt), die Zuordnung zum Sound-Platz geschieht im Modul im Tab „Speicher“. Oben lässt sich das Modul umstellen. Selbst erzeugte, rechtefreie Testsounds (Hupe, Blinker, Rückfahrwarner, Martinshorn, Motor-Leerlauf als Schleife, Sweep 40 Hz–16 kHz) gibt es per Knopf „Testsounds einfügen“ oder direkt in [`werkzeuge/testsounds/`](werkzeuge/testsounds/). Ganze SD-Karte: Mit „SD-Karte öffnen“ (Chrome oder Edge) prüft die Seite alle Sounds im Hauptordner der Karte auf einmal und schreibt die korrigierten Dateien unter demselben Namen zurück; die Originale landen vorher im Ordner `Original-Sicherung` auf der Karte (das Modul liest nur den Hauptordner). In anderen Browsern gibt es die korrigierten Dateien als ZIP.
 
+## Funkspruch-Studio (eigene Sprüche erzeugen)
+
+[Anleitung Funkspruch-Studio](werkzeuge/funkspruch-studio/README.md) – eigene Funksprüche und Durchsagen für Schiffsmodelle per Texteingabe erzeugen (lokal mit Piper und FFmpeg, Windows) und als passende WAV-Dateien für dieses Modul oder den EdgeTX-Sender exportieren.
+
 ## Prüfstand (WebUI und Lua im Browser)
 
 In [`pruefstand/`](pruefstand/) liegt eine Seite, die die echte Weboberfläche und das Lua-Menü dieser Firmware im Browser zeigt (alle Varianten, Modul simuliert): [Prüfstand öffnen](https://raw.githack.com/mnorden81/ESP32-Sound-Basis_Ziege-One/main/pruefstand/pruefstand.html). Sie wird bei jeder Firmware-Änderung neu gebaut, die GitHub-Prüfung „Prüfstand" achtet darauf.
