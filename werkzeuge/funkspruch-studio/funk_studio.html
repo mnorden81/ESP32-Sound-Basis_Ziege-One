@@ -1,0 +1,77 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Funkspruch-Studio</title>
+<style>
+body{font:15px/1.45 system-ui,"Segoe UI",sans-serif;background:#10151c;color:#e6edf3;margin:0}
+main{max-width:900px;margin:auto;padding:16px}h1{margin:0 0 12px;font-size:24px}
+.box{background:#1a222d;border:1px solid #2c3847;border-radius:10px;padding:12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:12px;color:#9fb0c3;gap:3px}
+input,select,textarea,button{font:inherit;color:inherit;background:#0f141b;border:1px solid #384759;border-radius:6px;padding:6px 8px}
+textarea{width:100%;min-height:62px;box-sizing:border-box}button{cursor:pointer}button.haupt{background:#c0392b;border-color:#c0392b}
+input[type=range]{padding:0}button:disabled{opacity:.5}#status{min-height:22px;white-space:pre-wrap}audio{width:100%}
+</style>
+<main><h1>Funkspruch-Studio</h1>
+<div class="box">
+ <label>Bootstyp (Vorlage)<select id="vorlage"></select></label>
+ <label>Name des Schiffs<input id="schiff" value="Düsseldorf"></label>
+ <button id="neu">Vorlage laden</button>
+ <label>Projekt<input id="projekt" value="Feuerloeschboot"></label>
+ <button id="sichern">Speichern</button>
+ <label>Gespeichert<select id="gespeichert"></select></label><button id="oeffnen">Öffnen</button>
+</div>
+<div class="box">
+ <label>Verzerrung <b id="vz"></b><input type="range" id="verzerrung" min="1" max="8" step="0.5" value="4"></label>
+ <label>Rauschen <b id="rz"></b><input type="range" id="rauschen" min="0" max="0.15" step="0.01" value="0.06"></label>
+ <label>Piepton am Ende<input type="checkbox" id="piep" checked></label>
+</div>
+<div id="liste"></div>
+<div class="box">
+ <button id="plus">+ Spruch</button><button id="dialogHoeren">Dialog anhören</button>
+ <label>Ziel<select id="ziel"><option value="modul">Soundmodul (44,1 kHz)</option><option value="sender">Sender EdgeTX (32 kHz, 6 Zeichen)</option></select></label>
+ <label>Zusätzlich als Dialog<input type="checkbox" id="dialog"></label>
+ <button class="haupt" id="export">Alle exportieren</button>
+</div>
+<div id="status"></div><audio id="player" controls></audio>
+</main>
+<script>
+const $=id=>document.getElementById(id), L="de_DE-thorsten-high", B="de_DE-karlsson-low";
+// Deutsche Piper-Stimmen; jede wird beim ersten Benutzen heruntergeladen
+const STIMMEN=[[L,"Thorsten (Mann, hohe Qualität)"],["de_DE-thorsten-medium","Thorsten (Mann, kleiner Download)"],[B,"Karlsson (Mann)"],["de_DE-pavoque-low","Pavoque (Mann, nur nicht-kommerziell)"],["de_DE-kerstin-low","Kerstin (Frau)"],["de_DE-ramona-low","Ramona (Frau)"],["de_DE-eva_k-x_low","Eva (Frau, einfache Qualität)"]];
+// [Dateiname, Stimme, Effekt, Text]; {S} = Schiffsname
+const VORLAGEN={
+"Feuerlöschboot":[["Einsatz",L,"funk","Florian {S}, von Leitstelle. Einsatz für Sie: starke Rauchentwicklung am Ufer. Kommen."],["Verstanden",B,"funk","Hier Florian {S}, verstanden. Wir rücken aus. Ende."],["Wasser_marsch",L,"funk","Wasser marsch!"],["Wasser_halt",L,"funk","Wasser halt!"],["Wassereinbruch",B,"funk","Wassereinbruch! Lenzpumpen einschalten!"],["Durchsage",B,"lautsprecher","Achtung, Achtung! Hier das Feuerlöschboot {S}. Sie könnten nass werden!"]],
+"Containerschiff":[["Anmeldung",B,"funk","{S} Verkehrszentrale, hier Containerschiff {S}. Erbitten Einlaufen. Kommen."],["Freigabe",L,"funk","{S}, hier Verkehrszentrale. Einlaufen genehmigt. Lotse kommt an Bord. Kommen."],["Lotse_an_Bord",B,"funk","Lotse ist an Bord. Wir laufen ein."],["Leinen_los",B,"funk","Vorne und achtern, Leinen los!"],["Ablegen",B,"lautsprecher","Achtung, wir legen ab. Bitte Abstand halten!"]],
+"Schlepper":[["Bereit",B,"funk","Hier Schlepper {S}, sind längsseits und bereit. Kommen."],["Leine_ueber",L,"funk","{S}, Schleppleine ist über."],["Leine_fest",B,"funk","Leine ist fest."],["Langsam_voraus",L,"funk","{S}, langsam voraus ziehen. Kommen."],["Leine_los",L,"funk","Schleppleine los!"]],
+"Seenotretter":[["Notruf",B,"funk","Mayday, Mayday, Mayday. Hier Segelyacht Möwe. Wassereinbruch. Kommen."],["Auslaufen",L,"funk","Seenotkreuzer {S}, verstanden. Wir laufen aus."],["Mann_ueber_Bord",B,"lautsprecher","Mann über Bord! Mann über Bord!"],["Gerettet",L,"funk","Person ist an Bord und wohlauf. Ende."]]};
+function el(t,p){return Object.assign(document.createElement(t),p)}
+function wahl(werte,v){const s=el("select",{});for(const [w,t] of werte)s.add(new Option(t,w));s.value=v;return s}
+function zeile(n="Neu",s=L,e="funk",t=""){
+ const d=el("div",{className:"box"}), name=el("input",{value:n,className:"name",maxLength:40}),
+ st=wahl(STIMMEN,s), ef=wahl([["funk","Funk"],["lautsprecher","Lautsprecher"],["sauber","Sauber"]],e),
+ tx=el("textarea",{value:t,placeholder:"Text des Funkspruchs"}), h=el("button",{textContent:"▶ Anhören"}), w=el("button",{textContent:"Entfernen"});
+ st.className="stimme";ef.className="effekt";
+ for(const [x,c] of [["Dateiname",name],["Stimme",st],["Effekt",ef]]){const l=el("label",{textContent:x});l.append(c);d.append(l)}
+ d.append(h,w,tx);h.onclick=()=>hoeren([daten(d)]);w.onclick=()=>d.remove();$("liste").append(d)}
+const daten=d=>({name:d.querySelector(".name").value,stimme:d.querySelector(".stimme").value,effekt:d.querySelector(".effekt").value,text:d.querySelector("textarea").value});
+const alle=()=>[...$("liste").children].map(daten);
+const stand=()=>({projekt:$("projekt").value,schiff:$("schiff").value,verzerrung:+$("verzerrung").value,rauschen:+$("rauschen").value,piep:$("piep").checked,ziel:$("ziel").value,dialog:$("dialog").checked,sprueche:alle()});
+async function api(a,d){
+ const r=await fetch("/"+a,{method:"POST",headers:{"X-Studio":"1"},body:JSON.stringify(d)}), j=await r.json();
+ if(!r.ok)throw new Error(j.fehler);return j}
+async function tun(text,f){
+ $("status").textContent=text;document.querySelectorAll("button").forEach(b=>b.disabled=true);
+ try{$("status").textContent=await f()||""}catch(e){$("status").textContent="Fehler: "+e.message}
+ document.querySelectorAll("button").forEach(b=>b.disabled=false)}
+function hoeren(s){if(!s.length)return;tun("Erzeuge … (eine neue Stimme wird zuerst heruntergeladen, das dauert etwas)",async()=>{const j=await api("vorschau",{...stand(),sprueche:s});$("player").src="data:audio/wav;base64,"+j.wav;$("player").play()})}
+function vorlage(){const n=$("schiff").value;$("liste").replaceChildren();for(const [a,b,c,t] of VORLAGEN[$("vorlage").value])zeile(a,b,c,t.replaceAll("{S}",n))}
+async function projekte(){const j=await api("liste",{});$("gespeichert").replaceChildren(...j.projekte.map(p=>new Option(p)))}
+const regler=()=>{$("vz").textContent=$("verzerrung").value;$("rz").textContent=$("rauschen").value};
+for(const k in VORLAGEN)$("vorlage").add(new Option(k));
+$("neu").onclick=()=>{if(confirm("Aktuelle Liste durch die Vorlage ersetzen?")){$("projekt").value=$("vorlage").value;vorlage()}};
+$("plus").onclick=()=>zeile();$("dialogHoeren").onclick=()=>hoeren(alle());
+$("export").onclick=()=>tun("Exportiere …",async()=>{const j=await api("export",stand());return j.dateien.length+" Dateien in "+j.ordner+":\n"+j.dateien.join(", ")});
+$("sichern").onclick=()=>tun("Speichere …",async()=>{const j=await api("speichern",stand());await projekte();return "Gespeichert: "+j.name});
+$("oeffnen").onclick=()=>tun("Lade …",async()=>{const d=await api("laden",{name:$("gespeichert").value});
+ for(const k of ["projekt","schiff","verzerrung","rauschen","ziel"])$(k).value=d[k];$("piep").checked=d.piep;$("dialog").checked=d.dialog;regler();
+ $("liste").replaceChildren();d.sprueche.forEach(s=>zeile(s.name,s.stimme,s.effekt,s.text));return "Geladen"});
+$("verzerrung").oninput=$("rauschen").oninput=regler;regler();vorlage();projekte();
+</script>
