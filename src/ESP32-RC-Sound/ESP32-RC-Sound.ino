@@ -115,7 +115,7 @@
 #include "sound_map.h"
 #include <new>
 
-uint16_t Version = 733;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 734;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -1294,7 +1294,7 @@ void loop() {
     switch(engine_State){
         case OFF:    if(Sound_play[0]){Sound_start.Volume=config.Volumen_Sound[0];I2SAudio.Play(&Sound_start);engine_State=STARTING;} break;
         case STARTING: if(!Sound_start.Playing){throttle=0;last_throttle=0;Sound_loop.RepeatForever=true;Sound_loop.Volume=config.Volumen_Sound[0];I2SAudio.Play(&Sound_loop);engine_State=RUNNING;} break;
-        case RUNNING:  Sound_loop.Volume=config.Volumen_Sound[0]; if(!Sound_play[0]){throttle=0;if(last_throttle==0){Sound_loop.RepeatForever=false;I2SAudio.Stop(&Sound_loop);engine_State=STOPPING;}} break;
+        case RUNNING:  Sound_loop.Volume=config.Volumen_Sound[0]; if(!Sound_play[0]){throttle=0;if(last_throttle==0){Sound_loop.RepeatForever=false;I2SAudio.StopFade(&Sound_loop);engine_State=STOPPING;}} break;
         case STOPPING: if(!Sound_loop.Playing){Sound_shut.Volume=config.Volumen_Sound[0];I2SAudio.Play(&Sound_shut);engine_State=OFF;} break;
     }
     throttle=ramp_throttle(throttle);
@@ -1322,7 +1322,7 @@ void handleSound(uint8_t idx, XT_Wav_Class* snd) {
         // betroffen - dort wird die Lautstaerke ohnehin bei jedem
         // loop()-Durchlauf im Zustand RUNNING neu gesetzt.
         if(Sound_play[idx]) snd->Volume=config.Volumen_Sound[idx];
-        if(config.Mode_Sound[idx]==2&&Sound_play[idx])I2SAudio.Stop(snd);
+        if(config.Mode_Sound[idx]==2&&Sound_play[idx])I2SAudio.StopFade(snd); // v7.34: weich ausblenden
         // testSoundActive[idx] (Anzeige "Test Sound" im CRSF-/Lua-Menue,
         // luaSetTest()) wird hier zurueckgesetzt, sobald das Ende
         // der Wiedergabe erkannt wird - der Web-Testbutton zeigt ohnehin
