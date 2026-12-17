@@ -2,6 +2,10 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.35 (RC_Common 1.8.2)
+- **Fix Bootschleife nach dem Flashen (v7.32 bis v7.34):** Das Modul startete sofort endlos neu, im Log „ADC: CONFLICT! driver_ng is not allowed to be used with the legacy driver“. Ursache: Der Leckagesensor (seit v7.32) misst mit `analogReadMilliVolts()` (neuer ADC-Treiber), die Soundausgabe nutzt den alten I2S-Treiber, der auf dem ESP32 den alten ADC-Treiber mitbringt. Beide zusammen lässt ESP-IDF nicht zu. Der Leckagesensor misst jetzt auf dem ESP32 über den alten ADC-Treiber, Soundausgabe unverändert.
+- Noch nicht auf Hardware getestet.
+
 ## v7.34
 - **Kein Knacken mehr beim Stoppen:** Ein Sound im Tippbetrieb (Taster losgelassen) und der Motor-Loop beim Abstellen werden jetzt in etwa 6 ms (256 Samples) ausgeblendet statt mitten in der Welle abgeschnitten. Neu `StopFade()` in `XT_I2S_Audio`; `Stop()` bleibt für Umbelegen/Neuladen hart. Idee aus Ziege-One ESP32-RC-Sound V0.42.
 - **Nahtlose Schleife:** Am Dateiende einer Schleife (Loop-Sound, Motor-Loop, Wiederholungen) kam bisher ein Null-Sample in den Mix, und an der Schleifenstelle fehlten zwei Samples. Bei lauten Loops war das als leises Ticken bei jedem Durchlauf hörbar. Jetzt spult `NextSample()` sofort zurück und schließt das erste Sample direkt an das letzte an, auch bei 22,05 kHz und Motor-Drehzahl (Interpolation läuft durch). Idee aus Ziege-One V0.42.
