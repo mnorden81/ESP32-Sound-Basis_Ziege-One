@@ -1148,6 +1148,24 @@ function renderDbg(){
     else if(s.valid_frames==0 && s.no_response>0) hint='Polls werden gesendet, aber es kommt nie ein gueltiges DATA_FRAME zurueck - passt die eingestellte Sensor-ID (Reiter LiPo) zu den tatsaechlich angeschlossenen FLVSS/MLVSS-Sensoren?';
     else if(s.crc_errors>s.valid_frames) hint='Viele CRC-Fehler im Verhaeltnis zu gueltigen Frames - deutet auf Stoerungen oder eine wacklige Verbindung hin.';
     if(hint) h+='<div style="font-size:11px;color:var(--sub);margin-top:8px">'+hint+'</div>';
+    // v7.40: erkannte Werte, die als CRSF-Telemetrie an den Sender gehen
+    var b=s.bus;
+    if(b){
+      var L=[];
+      if(b.gps)L.push(['GPS',b.gps.lat+', '+b.gps.lon+(b.gps.alt!==undefined?' &middot; '+b.gps.alt+' m':'')+(b.gps.kmh!==undefined?' &middot; '+b.gps.kmh+' km/h':'')+(b.gps.crs!==undefined?' &middot; '+b.gps.crs+'&deg;':'')]);
+      if(b.alt!==undefined)L.push(['Vario H&ouml;he',b.alt+' m']);
+      if(b.vs!==undefined)L.push(['Vario Steigen',b.vs+' m/s']);
+      if(b.vfas!==undefined)L.push(['FAS Spannung',b.vfas+' V']);
+      if(b.curr!==undefined)L.push(['FAS Strom',b.curr+' A']);
+      if(b.fuel!==undefined)L.push(['Tank',b.fuel+' %']);
+      if(b.rpm!==undefined)L.push(['Drehzahl',b.rpm+' U/min']);
+      if(b.t1!==undefined)L.push(['Temperatur 1',b.t1+' &deg;C']);
+      if(b.t2!==undefined)L.push(['Temperatur 2',b.t2+' &deg;C']);
+      if(b.air!==undefined)L.push(['Fahrt',b.air+' km/h']);
+      h+='<div style="margin-top:10px;font-weight:600">Telemetrie aus dem S.Port</div>';
+      if(!L.length)h+='<div style="font-size:12px;color:var(--sub)">Au&szlig;er LiPo-Zellen keine Werte erkannt.</div>';
+      L.forEach(function(r){h+='<div class="row"><span class="lbl">'+r[0]+'</span><span style="font-family:var(--mono)">'+r[1]+'</span></div>';});
+    }
     // v7.37: Bus-Scan - welche Physical IDs antworten und mit welchen Data-IDs
     var sc=s.scan;
     if(sc){
@@ -1199,7 +1217,7 @@ function renderLipo(){
   var sp=dbg.sport,h='';
   sp.packs.forEach(function(p,i){
     h+='<div style="margin-bottom:14px">';
-    h+='<div class="row"><span style="font-weight:700">Pack '+(i+1)+'</span>';
+    h+='<div class="row"><span style="font-weight:700">Pack '+(i+1)+(p.id?' (ID '+p.id+')':'')+'</span>';
     h+='<span class="badge '+(p.online?'bg-g':'bg-s')+'">'+(p.online?'online':'offline')+'</span></div>';
     if(p.online){
       h+='<div class="row"><span class="lbl">Gesamt</span><span style="font-weight:700">'+p.total.toFixed(2)+' V</span></div>';

@@ -34,7 +34,7 @@ Das ganze System auf dem Tisch: Am ELRS-Empfänger hängt ein [ESP32_ESP-NOW_CRS
 - **Klangqualität (ab v7.26):** Mischer repariert. Ein Kanal wurde bei jedem negativen Sample zerstört, der eingebaute „Kompressor“ hat alles über ca. −9 dB verzerrt (jetzt ein sauberer Begrenzer, der nur bei Übersteuerung eingreift), Volumen über 100 % kippt nicht mehr über, andere Abtastraten und die Motor-Drehzahl werden weich umgerechnet (lineare Interpolation, kein Phasensprung an der Puffergrenze), 8-Bit-WAV wird richtig gelesen. Nicht auf Hardware getestet.
 - **Funk (ab v7.25):** Module ohne Kabel per ESP-NOW verbinden, gleich wie Multiswitch und CRSF-Router. RC-System „CRSF + Funk senden (Zentrale)“ am Empfänger oder „CRSF aus Funk (Teilnehmer)“, dann bleibt Port A frei. Web-Tab „Funk“ mit Verbindungsanzeige
 - **Mehrfachadress-Erweiterung („MKan")** — 16 zusätzliche Einzelkanäle über zwei Gruppen, wahlweise per CRSF-Gruppenadresse oder per SBUS-Gruppenkanal
-- **Telemetrie:** S.Port-LiPo-Zellüberwachung (FLVSS/MLVSS, 1–6S automatisch erkannt) und GPS-Geschwindigkeit
+- **Telemetrie:** S.Port-Master wie ein FrSky-Empfänger (ab v7.40): bis zu 6 LiPo-Sensoren FLVSS/MLVSS mit eigener ID (1–6S automatisch erkannt), S.Port-GPS, Vario, FAS (Strom/Spannung/Tank), Drehzahl, Temperatur und Fahrtmesser gehen als CRSF-Telemetrie an den Sender. Dazu NMEA-GPS an Port B/C (ein S.Port-GPS hat Vorrang).
 - **Weboberfläche** über eigenen Access Point: Konfiguration, Sound-Upload/-Löschen, Konfigurations-Backup als JSON oder auf SD-Karte
 - **CRSF-/Lua-Parametermenü** — vollständige Bedienung am Sender ohne Handy oder PC (ab v7.25 ein Ordner „Sounds“ mit Auswahl „Sound Nr“ für alle 24 Sounds, dazu Ordner „Funk“)
 - **OTA-Update** per WLAN, ohne Ausbau des Moduls
