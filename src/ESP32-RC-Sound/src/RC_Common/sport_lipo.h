@@ -139,6 +139,10 @@ void     sportSendBusTelemetry(CRSF& crsf);
 bool     sportGpsFresh();
 // Erkannte Werte fuer die Web-Diagnose: {"gps":{...},"alt":..,...}
 String   sportBusJson();
+// 1.9.3: Poll-Byte des Packs i (0/1 = eingestellte IDs, 2-5 = automatisch
+// erkannte FLVSS, 0 = Platz frei). Fuer die Pack-Listen der Web-Seiten:
+// Pack 3-6 nur zeigen, wenn != 0; Anzeige "ID n" = sportPollToIndex()+1.
+uint8_t  sportPackPoll(uint8_t i);
 // CRSF-Quelle der S.Port-Temperaturen (T1, T2 in einem Frame)
 #define  SPORT_TEMP_SOURCE  10
 
