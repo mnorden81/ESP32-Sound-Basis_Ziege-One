@@ -76,6 +76,31 @@ Getestet auf gängigen ESP32-DevKit-Boards (PlatformIO-Board `esp32dev`), mit SD
 
 S.Port-Verdrahtung an Port B: `GPIO33 →|1N4148|→ S.Port-Signal ← GPIO32`, dazu **notwendig** ein Widerstand 10 kΩ von S.Port-Signal nach GND. Der Ring der Diode zeigt zum S.Port-Stecker (weg vom ESP32).
 
+### Anschlüsse auf der Platine „ESP32 RC-Sound“ (Der RC-Modellbauer)
+
+Die Stiftleiste unten auf der Platine hat je Spalte −, + und Signal. Beschriftet ist sie mit **1, 1, 2, 3, 4, 5, 6, Setup**. So hängen die Spalten an den GPIOs (Firmware-Einstellung „Hardware“ = **V3**): Gilt für die abgebildete Platine; bei einer anderen Platinenversion des Herstellers vorher Beschriftung und Durchgang prüfen.
+
+![Anschlüsse der Platine ESP32 RC-Sound mit GPIO und Port](docs/bilder/platine-anschluesse.png)
+
+| Spalte | GPIO | bei V3 (diese Firmware) | bei V1/V2 (Eingänge) |
+|---|---|---|---|
+| 1 (links) | 16 | Bus: SBUS oder CRSF RX (Empfänger) | Eingang 1 |
+| 1 (zweite) | 16 | wie links, derselbe Pin (siehe unten) | Eingang 1 / PWM 1 |
+| 2 | 17 | CRSF TX zum Empfänger | Eingang 2 |
+| 3 | 14 | **Port C TX** → GPS-RX | Eingang 3 |
+| 4 | 27 | **Port C RX** ← GPS-TX | Eingang 4 |
+| 5 | 32 | **Port B RX** (S.Port: direkt an die Signalleitung) | Eingang 5 |
+| 6 | 33 | **Port B TX** (S.Port: über 1N4148 an die Signalleitung) | Eingang 6 |
+| Setup | 13 | WLAN beim Start (LOW = Access Point) | gleich |
+
+Hinweise:
+- **Die beiden „1“:** Laut Firmware ist Eingang 1 derselbe Pin wie der Bus (GPIO16). Die zweite „1“ ist zum Anstecken eines PWM-Signals gedacht. **SBUS/CRSF und PWM 1 gehen nicht gleichzeitig**, weil beide GPIO16 belegen. Deshalb setzt auch die Originalfirmware für Eingang 1 keinen Pull-up. Vor dem Anlöten mit dem Durchgangsprüfer zwischen den beiden „1“-Pins prüfen.
+- **S.Port an Port B:** Spalte 6 (GPIO33) über die Diode 1N4148 an die S.Port-Signalleitung, der Ring zeigt zum S.Port. Spalte 5 (GPIO32) geht direkt an die Signalleitung. Von der Signalleitung zusätzlich 10 kΩ nach −, und − mit dem Sensor-GND verbinden. In der Weboberfläche: Hardware V3, Port B „S.Port“, Baudrate 57600 oder Auto, speichern und neu starten.
+- **GPS an Port C:** Spalte 4 an GPS-TX, Spalte 3 an GPS-RX, GPS-Versorgung an + und −. Port C geht nur mit CRSF, weil die SBUS-Bibliothek GPIO27 mit belegt (siehe Achtung oben).
+- **Unterschied zur Originalfirmware:** Ziege-One V0.42 nutzt für CRSF TX GPIO22 (im Code als „testen“ markiert), diese Firmware nutzt GPIO17 = Spalte 2. Die Eingänge 1–6 sind in beiden Firmwares gleich belegt. Der Kommentarkopf in V0.42 vertauscht GPIO32/33 (Eingang 5/6), der Code selbst belegt Eingang 5 = GPIO32 und Eingang 6 = GPIO33.
+
+Quellen: Platine und Originalfirmware von Der RC-Modellbauer ([derrcmodellbauer.de](https://derrcmodellbauer.de/), [github.com/Ziege-One/ESP32-RC-Sound](https://github.com/Ziege-One/ESP32-RC-Sound), V0.42, `src/main.cpp`: Pin-Liste `Input_Pin` für V2, `sbus_rx(&Serial2, 16, 27)`, `init_crsf(&Serial1, 16, 22)`). Belegung dieser Firmware: `src/ESP32-RC-Sound/ESP32-RC-Sound.ino` (Input_Pin V2, `init_crsf(&Serial2, 16, 17)`, Port B GPIO32/33, Port C GPIO27/14). Foto der Platine: PiperPilot (Stand 18.12.2026).
+
 ---
 
 ## Sounds auf der SD-Karte
