@@ -1193,9 +1193,9 @@ void WebServerManager::handleApiDebug() {
   j += "\"packs\":[";
   // v7.40: Pack 1/2 immer, Pack 3-6 nur wenn ein weiterer FLVSS erkannt wurde
   for (uint8_t i = 0; i < SPORT_NUM_SENSORS; i++) {
-    if (i >= 2 && !lipoSensor[i].poll) continue;
+    if (i >= 2 && !sportPackPoll(i)) continue;
     if (i) j += ",";
-    uint8_t pb = i < 2 ? config.sport_poll_id[i] : lipoSensor[i].poll;
+    uint8_t pb = sportPackPoll(i);
     j += "{\"id\":"      + String(sportPollToIndex(pb) + 1) + ",";
     j += "\"online\":"  + String(lipoSensor[i].online ? "true" : "false") + ",";
     j += "\"cells\":"    + String(lipoSensor[i].cellCount)      + ",";

@@ -1157,18 +1157,7 @@ function renderDbg(){
     // v7.40: erkannte Werte, die als CRSF-Telemetrie an den Sender gehen
     var b=s.bus;
     if(b){
-      var L=[];
-      if(b.gps)L.push(['GPS',b.gps.lat+', '+b.gps.lon+(b.gps.alt!==undefined?' &middot; '+b.gps.alt+' m':'')+(b.gps.kmh!==undefined?' &middot; '+b.gps.kmh+' km/h':'')+(b.gps.crs!==undefined?' &middot; '+b.gps.crs+'&deg;':'')]);
-      if(b.sats!==undefined)L.push(['GPS Satelliten',b.sats+(b.gps?'':' (noch keine Position)')]);
-      if(b.alt!==undefined)L.push(['Vario H&ouml;he',b.alt+' m']);
-      if(b.vs!==undefined)L.push(['Vario Steigen',b.vs+' m/s']);
-      if(b.vfas!==undefined)L.push(['FAS Spannung',b.vfas+' V']);
-      if(b.curr!==undefined)L.push(['FAS Strom',b.curr+' A']);
-      if(b.fuel!==undefined)L.push(['Tank',b.fuel+' %']);
-      if(b.rpm!==undefined)L.push(['Drehzahl',b.rpm+' U/min']);
-      if(b.t1!==undefined)L.push(['Temperatur 1',b.t1+' &deg;C']);
-      if(b.t2!==undefined)L.push(['Temperatur 2',b.t2+' &deg;C']);
-      if(b.air!==undefined)L.push(['Fahrt',b.air+' km/h']);
+      var L=rcSportBusRows(b);   // v7.43: gemeinsam aus /rc_common.js (RC_Common 1.9.3)
       h+='<div style="margin-top:10px;font-weight:600">Telemetrie aus dem S.Port</div>';
       if(!L.length)h+='<div style="font-size:12px;color:var(--sub)">Au&szlig;er LiPo-Zellen keine Werte erkannt.</div>';
       L.forEach(function(r){h+='<div class="row"><span class="lbl">'+r[0]+'</span><span style="font-family:var(--mono)">'+r[1]+'</span></div>';});
@@ -1178,12 +1167,7 @@ function renderDbg(){
     if(sc){
       h+='<div style="margin-top:10px;font-weight:600">Bus-Scan (alle 28 IDs, '+sc.polls+' Abfragen)</div>';
       if(!sc.ids||!sc.ids.length) h+='<div style="font-size:12px;color:var(--sub)">Noch keine Antwort. Ein Durchlauf dauert etwa 2,5 s.</div>';
-      else sc.ids.forEach(function(e){
-        var st=e.age<3000?'<span style="color:var(--green)">aktiv</span>':'<span style="color:var(--yellow)">vor '+Math.round(e.age/1000)+' s</span>';
-        h+='<div class="row"><span class="lbl">ID '+e.id+' (0x'+e.poll+')</span><span>'+st+', '+e.frames+' Antworten</span></div>';
-        h+='<div style="font-family:var(--mono);font-size:11px;color:var(--sub);margin:0 0 6px 8px">'+
-          e.d.map(function(d){return 'Data-ID 0x'+d[0]+' &times;'+d[1]+' = 0x'+d[2];}).join('<br>')+'</div>';
-      });
+      else rcSportScanRows(sc).forEach(function(r){h+='<div class="row"><span class="lbl">'+r[0]+'</span><span>'+r[1]+'</span></div>';});
     }
     sd.innerHTML=h;
   }

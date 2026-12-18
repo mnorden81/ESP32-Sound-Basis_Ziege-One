@@ -101,6 +101,20 @@ Hinweise:
 
 Quellen: Platine und Originalfirmware von Der RC-Modellbauer ([derrcmodellbauer.de](https://derrcmodellbauer.de/), [github.com/Ziege-One/ESP32-RC-Sound](https://github.com/Ziege-One/ESP32-RC-Sound), V0.42, `src/main.cpp`: Pin-Liste `Input_Pin` für V2, `sbus_rx(&Serial2, 16, 27)`, `init_crsf(&Serial1, 16, 22)`). Belegung dieser Firmware: `src/ESP32-RC-Sound/ESP32-RC-Sound.ino` (Input_Pin V2, `init_crsf(&Serial2, 16, 17)`, Port B GPIO32/33, Port C GPIO27/14). Foto der Platine: PiperPilot (Stand 18.12.2026).
 
+### Mehrere S.Port-Sensoren an einer Leitung (ab v7.40, auf Hardware getestet)
+
+Wie an einem FrSky-Empfänger hängen alle S.Port-Sensoren an **einer** Signalleitung. Jeder Sensor braucht eine eigene Physical ID. Getestet am 18.12.2026 mit v7.42 an Port B: zwei LiPo-Sensoren FLVSS (ID 2 und ID 3, je 3S) und ein eigener GPS-Sensor (ID 4) gleichzeitig. Alle Werte kommen am Sender (TX16S, EdgeTX) an.
+
+![S.Port-Diagnose mit zwei FLVSS und GPS an einer Leitung](docs/bilder/sport-diagnose.png)
+
+So liest man die Debug-Seite:
+- **GPS (Port B oder C):** „Quelle S.Port-GPS“ heißt, das GPS kommt über den S.Port. Es hat Vorrang vor einem NMEA-GPS an Port B/C, weil CRSF nur ein GPS kennt.
+- **S.Port Diagnose:** „Gültige Frames“ zählt die Antworten aller Sensoren. „Keine/ungültige Antwort“ ist normal, weil das Modul auch IDs abfragt, an denen kein Sensor hängt.
+- **Telemetrie aus dem S.Port:** Das sind die Werte, die als CRSF-Telemetrie an den Sender gehen (hier GPS-Position, Höhe, Geschwindigkeit, Kurs und Satelliten). LiPo-Zellen stehen im Reiter LiPo, jeder FLVSS als eigener Pack mit seiner ID.
+- **Bus-Scan:** Alle 28 IDs werden reihum abgefragt. Die Liste zeigt, welche ID antwortet und mit welchen Data-IDs: 0x0300 = LiPo-Zellen, 0x0800–0x0840 = GPS (Position, Höhe, Geschwindigkeit, Kurs), 0x0410 = Satellitenzahl, 0x0850 = GPS-Uhrzeit/Datum (für CRSF nicht nötig).
+
+Erkannt werden außerdem Vario, FAS (Strom, Spannung, Tank), Drehzahl, Temperatur T1/T2 und Fahrtmesser. Bis zu 6 LiPo-Sensoren: „LiPo Sensor 1/2“ im Reiter LiPo sind Pack 1 und 2, jeder weitere FLVSS bekommt automatisch Pack 3–6 mit eigener Zellen-Quelle. Quelle Screenshot: PiperPilot (18.12.2026).
+
 ---
 
 ## Sounds auf der SD-Karte

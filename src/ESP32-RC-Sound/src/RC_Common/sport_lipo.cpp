@@ -572,6 +572,11 @@ String sportScanJson() {
 }
 
 // ── S.Port komplett (1.9.0): Telemetrie und Web ───────────────────────
+uint8_t sportPackPoll(uint8_t i) {
+    if (i < 2) return sportPollIds[i];
+    return i < SPORT_NUM_SENSORS ? lipoSensor[i].poll : 0;
+}
+
 bool sportGpsFresh() {
     if (!sportSerialPtr) return false;
     unsigned long now = millis();
