@@ -2,6 +2,11 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.37 (RC_Common 1.8.4)
+- **S.Port Bus-Scan (Diagnose, Schritt 1 von „S.Port komplett“):** Jeder dritte Poll fragt reihum alle 28 Physical IDs ab, so wie ein FrSky-Empfänger. Die Debug-Seite zeigt unter „S.Port Diagnose“ jede ID, die antwortet, mit ihren Data-IDs, Anzahl und letztem Rohwert. So ist sichtbar, was z. B. ein S.Port-GPS sendet.
+- Telemetrie unverändert: Ausgewertet werden weiter die Zellen der zwei LiPo-IDs. Jeder LiPo-Sensor wird jetzt etwa alle 90 ms statt 60 ms abgefragt.
+- Noch nicht auf Hardware getestet.
+
 ## v7.36 (RC_Common 1.8.3)
 - **Soundausgabe auf den neuen I2S-Treiber umgestellt** (`driver/i2s_std.h` statt `driver/i2s.h`). Espressif hat den alten Treiber mit ESP-IDF 5.0 abgekündigt und entfernt ihn in ESP-IDF 6.0 ganz, der kommende Arduino-Core 4.0 könnte die Firmware sonst nicht mehr bauen. Einstellungen unverändert: Philips-I2S, 16 Bit Stereo, 44,1 kHz, DMA 8 × 256, Stille bei Leerlauf. Nur `XT_I2S_Audio` geändert; Mischer, Ausblenden, Schleifen und SD-Nachladen sind gleich geblieben.
 - Kein MCLK-Ausgang mehr, auch nicht versehentlich auf GPIO0. MAX98357A und PCM5102A (SCK auf GND) brauchen keinen.

@@ -114,4 +114,11 @@ uint32_t sportGetCrcErrors();       // CRC-Fehler in Sensor-Antworten
 uint32_t sportGetNoResponseCount(); // Poll gesendet, aber keine/ungueltige Antwort (kein DATA_FRAME)
 uint8_t  sportGetLastPollId();      // zuletzt gesehene Poll-ID (eigene oder fremde Antwort)
 
+// ── Bus-Scan (RC_Common 1.8.4) ─────────────────────────────────────────
+// Jeder 3. Poll fragt reihum alle 28 Physical IDs ab (wie ein FrSky-
+// Empfaenger). Liefert {"polls":n,"ids":[{"id":2,"poll":"A1","age":ms,
+// "frames":n,"d":[["0300",anzahl,"rohwert"],...]},...]} fuer die Web-Diagnose.
+// Telemetrie unveraendert (nur Zellen der zwei LiPo-IDs).
+String   sportScanJson();
+
 #endif // SPORT_LIPO_H

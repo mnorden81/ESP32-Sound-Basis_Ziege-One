@@ -71,6 +71,43 @@ static uint8_t      pollSensor   = 0;
 static unsigned long lastPollMs  = 0;
 static uint8_t      lastPollId   = 0;   // Poll-ID der zuletzt gesehenen Antwort
 
+// ── Bus-Scan (RC_Common 1.8.4, Diagnose) ──────────────────────────────
+// Jeder dritte Poll-Zeitschlitz fragt reihum eine der 28 Physical IDs ab,
+// wie ein FrSky-Empfaenger. Fuer jede ID, die antwortet, merkt sich die
+// Firmware die Data-IDs (bis SPORT_SCAN_MAX_DIDS) mit letztem Rohwert. Das
+// zeigt die Weboberflaeche (sportScanJson()). Die Telemetrie aendert sich
+// dadurch nicht: ausgewertet werden weiter nur die Zellen der zwei LiPo-IDs.
+static constexpr uint8_t SPORT_SCAN_IDS      = 28;
+static constexpr uint8_t SPORT_SCAN_MAX_DIDS = 8;
+static constexpr uint8_t SPORT_SCAN_EVERY    = 3;   // jeder 3. Poll ist ein Scan-Poll
+struct SportScanEntry {
+    uint32_t      frames;                         // gueltige Antworten dieser ID
+    unsigned long lastMs;                         // letzte gueltige Antwort (millis)
+    uint8_t       nDids;                          // Anzahl gemerkter Data-IDs
+    uint16_t      dids[SPORT_SCAN_MAX_DIDS];      // Data-IDs in Reihenfolge des Auftretens
+    uint32_t      vals[SPORT_SCAN_MAX_DIDS];      // letzter Rohwert je Data-ID
+    uint32_t      counts[SPORT_SCAN_MAX_DIDS];    // Anzahl je Data-ID
+};
+static SportScanEntry sportScan[SPORT_SCAN_IDS] = {};
+static uint8_t  sportScanNext  = 0;   // naechste zu scannende ID (Index 0..27)
+static uint8_t  sportSlot      = 0;   // Zaehler der Poll-Zeitschlitze
+static uint32_t g_sportScanPolls = 0;
+static unsigned long sportNow;   // gemeinsame Zeitbasis, siehe unten
+
+static void sportScanRecord(uint8_t poll, uint16_t dataId, uint32_t val) {
+    uint8_t idx = sportPollToIndex(poll);
+    if (idx >= SPORT_SCAN_IDS || sportPollFromIndex(idx) != poll) return;   // unbekanntes Byte
+    SportScanEntry& e = sportScan[idx];
+    e.frames++;
+    e.lastMs = sportNow;
+    for (uint8_t i = 0; i < e.nDids; i++) {
+        if (e.dids[i] == dataId) { e.vals[i] = val; e.counts[i]++; return; }
+    }
+    if (e.nDids < SPORT_SCAN_MAX_DIDS) {
+        e.dids[e.nDids] = dataId; e.vals[e.nDids] = val; e.counts[e.nDids] = 1; e.nDids++;
+    }
+}
+
 // ── Diagnose-Zaehler (immer aktiv) ─────────────────────────────────────
 // Learning aus ESP32-GPS-Telemetry: diese vier Zaehler grenzen "geht
 // nicht" sofort ein: 0 Rohbytes -> Verkabelung; Polls gesendet aber immer
@@ -85,7 +122,7 @@ static uint32_t g_sportNoResponseCount = 0;
 // Gemeinsame Zeitbasis: wird am Anfang von sportLipoUpdate() gesetzt und in
 // sportProcessByte() fuer lastUpdateMs genutzt. So rechnet der Timeout-Check
 // mit exakt demselben Zeitstempel -> kein vorzeichenloser Unterlauf moeglich.
-static unsigned long sportNow    = 0;
+// sportNow ist oben beim Bus-Scan definiert (Startwert 0).
 
 #if SPORT_DEBUG_PROBE
 // Globale Zähler für den Diagnose-Sweep (werden in sportProcessByte erhöht)
@@ -165,13 +202,17 @@ static void sportProcessByte(uint8_t b) {
 
                 // ── Data-ID (16 Bit, LE) ──────────────────────────────
                 uint16_t dataId = (uint16_t)rxBuf[0] | ((uint16_t)rxBuf[1] << 8);
-                if (dataId < SPORT_CELLS_ID || dataId > (SPORT_CELLS_ID + 0x0F)) break;
 
                 // ── Payload (32 Bit, LE) ──────────────────────────────
                 uint32_t val = (uint32_t)rxBuf[2]
                              | ((uint32_t)rxBuf[3] << 8)
                              | ((uint32_t)rxBuf[4] << 16)
                              | ((uint32_t)rxBuf[5] << 24);
+
+                // 1.8.4: jede gueltige Antwort fuer den Bus-Scan merken
+                sportScanRecord(lastPollId, dataId, val);
+
+                if (dataId < SPORT_CELLS_ID || dataId > (SPORT_CELLS_ID + 0x0F)) break;
 
                 // ── CELLS dekodieren (FrSky FLVSS / pawelsky-Format) ───
                 //   Bits  0-3  : firstCellNo (Index des ersten Zellpaars)
@@ -338,12 +379,22 @@ void sportLipoUpdate() {
     if ((now - lastPollMs) >= SPORT_POLL_MS) {
         lastPollMs = now;
 
-        // Nächsten Sensor wählen (nur aktive)
-        pollSensor = (pollSensor + 1) % activeSensors;
+        uint8_t pollByte;
+        if (++sportSlot >= SPORT_SCAN_EVERY) {
+            // 1.8.4: Scan-Poll, reihum alle 28 Physical IDs
+            sportSlot = 0;
+            pollByte = sportPollFromIndex(sportScanNext);
+            sportScanNext = (sportScanNext + 1) % SPORT_SCAN_IDS;
+            g_sportScanPolls++;
+        } else {
+            // Nächsten Sensor wählen (nur aktive)
+            pollSensor = (pollSensor + 1) % activeSensors;
+            pollByte = sportPollIds[pollSensor];
+        }
 
         // 0x7E + Physical-ID senden → Sensor antwortet mit DATA_FRAME
         sportSerialPtr->write(SPORT_START_BYTE);
-        sportSerialPtr->write(sportPollIds[pollSensor]);
+        sportSerialPtr->write(pollByte);
         g_sportPollsSent++;
 
         // State-Machine für die erwartete Antwort vorbereiten
@@ -430,5 +481,34 @@ uint32_t sportGetValidFrames()     { return g_sportValidFrames; }
 uint32_t sportGetCrcErrors()       { return g_sportCrcErrors; }
 uint32_t sportGetNoResponseCount() { return g_sportNoResponseCount; }
 uint8_t  sportGetLastPollId()      { return lastPollId; }
+
+// 1.8.4: Bus-Scan als JSON-Liste fuer die Weboberflaeche. Nur IDs, die
+// schon einmal geantwortet haben. Je ID: Physical ID (1..28), Poll-Byte,
+// Alter der letzten Antwort in ms, Anzahl Antworten und die Data-IDs mit
+// Anzahl und letztem Rohwert (hex).
+String sportScanJson() {
+    String j = "{\"polls\":" + String(g_sportScanPolls) + ",\"ids\":[";
+    bool first = true;
+    unsigned long now = millis();
+    for (uint8_t i = 0; i < SPORT_SCAN_IDS; i++) {
+        const SportScanEntry& e = sportScan[i];
+        if (!e.frames) continue;
+        char b[24];
+        if (!first) j += ",";
+        first = false;
+        snprintf(b, sizeof(b), "%02X", sportPollFromIndex(i));
+        j += "{\"id\":" + String(i + 1) + ",\"poll\":\"" + b + "\",\"age\":" + String(now - e.lastMs) +
+             ",\"frames\":" + String(e.frames) + ",\"d\":[";
+        for (uint8_t k = 0; k < e.nDids; k++) {
+            if (k) j += ",";
+            snprintf(b, sizeof(b), "[\"%04X\",%lu,\"%08lX\"]", e.dids[k],
+                     (unsigned long)e.counts[k], (unsigned long)e.vals[k]);
+            j += b;
+        }
+        j += "]}";
+    }
+    j += "]}";
+    return j;
+}
 
 #endif // ARDUINO

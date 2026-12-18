@@ -1204,6 +1204,7 @@ void WebServerManager::handleApiDebug() {
   char lastPollHex[5];
   snprintf(lastPollHex, sizeof(lastPollHex), "0x%02X", sportGetLastPollId());
   j += "\"last_poll_id\":\"" + String(lastPollHex) + "\",";
+  j += "\"scan\":" + sportScanJson() + ",";   // v7.37: Bus-Scan (RC_Common 1.8.4)
   j += "\"packs\":[";
   for (uint8_t i = 0; i < 2; i++) {
     if (i) j += ",";
