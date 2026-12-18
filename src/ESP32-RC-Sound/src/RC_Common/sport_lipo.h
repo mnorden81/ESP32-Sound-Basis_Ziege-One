@@ -114,7 +114,7 @@ void    sportSendCellsTelemetry(CRSF& crsf, uint8_t sensorIdx); // CRSF Voltages
 // werden Polls beantwortet? passt die CRC?), statt nur online/offline.
 uint32_t sportGetRawBytesRx();      // alle je empfangenen Bytes auf dem S.Port-Bus
 uint32_t sportGetPollsSent();       // von uns gesendete Polls (0x7E + Poll-ID)
-uint32_t sportGetValidFrames();     // erfolgreich dekodierte CELLS-Frames
+uint32_t sportGetValidFrames();     // CRC-gueltige DATA_FRAMEs aller Sensoren (seit 1.9.2, vorher nur Zellen)
 uint32_t sportGetCrcErrors();       // CRC-Fehler in Sensor-Antworten
 uint32_t sportGetNoResponseCount(); // Poll gesendet, aber keine/ungueltige Antwort (kein DATA_FRAME)
 uint8_t  sportGetLastPollId();      // zuletzt gesehene Poll-ID (eigene oder fremde Antwort)

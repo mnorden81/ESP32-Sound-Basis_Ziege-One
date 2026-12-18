@@ -260,6 +260,7 @@ static void sportProcessByte(uint8_t b) {
                 sportScanRecord(lastPollId, dataId, val);
                 // 1.9.0: alle bekannten Werte (GPS, Vario, FAS, ...) merken
                 sportBusRecord(dataId, val, lastPollId);
+                g_sportValidFrames++;   // 1.9.2: alle gueltigen Frames, nicht nur Zellen
 
                 if (dataId < SPORT_CELLS_ID || dataId > (SPORT_CELLS_ID + 0x0F)) break;
 
@@ -311,7 +312,6 @@ static void sportProcessByte(uint8_t b) {
                 // der Sensor nicht faelschlich sofort offline geht.
                 s.lastUpdateMs = sportNow;
                 s.online       = true;
-                g_sportValidFrames++;
             }
             break;
 
