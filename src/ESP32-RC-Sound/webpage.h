@@ -1123,8 +1123,14 @@ function renderDbg(){
   }
   var gp=document.getElementById('dbg-gps');
   if(gp&&dbg.gps){
-    var g=dbg.gps;
-    if(!g.active && !g.pinConflict){gp.innerHTML='<div class="row"><span class="lbl">Status</span><span class="badge bg-r">GPS ist aus (weder Port B noch Port C)</span></div>';}
+    var g=dbg.gps,sb=dbg.sport&&dbg.sport.bus;
+    // v7.42: S.Port-GPS (z. B. GPS-Koordinator) hat Vorrang vor NMEA
+    if(sb&&(sb.gps||sb.sats!==undefined)){gp.innerHTML='<div class="row"><span class="lbl">Quelle</span><span class="badge bg-g">S.Port-GPS</span></div>'+
+      '<div class="row"><span class="lbl">Fix</span><span class="badge '+(sb.gps?'bg-g':'bg-r')+'">'+(sb.gps?'OK':'kein Fix')+'</span></div>'+
+      (sb.sats!==undefined?'<div class="row"><span class="lbl">Satelliten</span><span style="font-family:var(--mono)">'+sb.sats+'</span></div>':'')+
+      (sb.gps&&sb.gps.kmh!==undefined?'<div class="row"><span class="lbl">Geschwindigkeit</span><span style="font-family:var(--mono)">'+sb.gps.kmh+' km/h</span></div>':'')+
+      (g.active?'<div style="font-size:11px;color:var(--sub);margin-top:8px">NMEA-GPS an Port B/C ist aktiv, gesendet wird aber das S.Port-GPS (Vorrang).</div>':'');}
+    else if(!g.active && !g.pinConflict){gp.innerHTML='<div class="row"><span class="lbl">Status</span><span class="badge bg-r">GPS ist aus (weder Port B noch Port C)</span></div>';}
     else if(g.pinConflict){gp.innerHTML='<div class="row"><span class="lbl">Status</span><span class="badge bg-r">deaktiviert</span></div>'+
       '<div style="font-size:11px;color:var(--sub);margin-top:8px">GPIO27-Konflikt: Port C (GPS) + SBUS gleichzeitig gewaehlt - GPIO27 wird von SBUS UND GPS beansprucht. GPS bleibt deaktiviert, SBUS hat Vorrang. Fuer GPS bitte Einkanal/RC-System auf CRSF stellen.</div>';}
     else{gp.innerHTML='<div class="row"><span class="lbl">Baudrate</span><span style="font-family:var(--mono)">'+(g.auto?'Auto ':'')+(g.locked?g.baud:'sucht …')+'</span></div>'+

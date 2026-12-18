@@ -2,6 +2,11 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.42 (RC_Common 1.9.2)
+- Debug-Seite: Die Karte „GPS“ zeigt jetzt auch ein S.Port-GPS (Quelle, Fix, Satelliten, Geschwindigkeit) statt „GPS ist aus“.
+- S.Port-Diagnose: „Gültige Frames“ zählt alle Sensoren, nicht nur LiPo-Zellen.
+- v7.40/v7.41 auf Hardware getestet: zwei FLVSS (ID 2/3) und GPS-Koordinator (ID 4) an einer S.Port-Leitung, alle Werte am Sender (TX16S) sichtbar.
+
 ## v7.41 (RC_Common 1.9.1)
 - **S.Port-GPS: Satellitenzahl.** GPS-Sensoren wie der eigene GPS-Koordinator senden die Satellitenzahl als „Temp2“ (Data-ID 0x0410, Wert = Satelliten × 10 + Fix). Kommt dieser Wert von der GPS-ID (ab Werk ID 4 / 0x83), geht er jetzt als Satellitenzahl ins CRSF-GPS statt als Temperatur. Die Debug-Seite zeigt „GPS Satelliten“ auch schon vor dem ersten Fix.
 - Noch nicht auf Hardware getestet.
