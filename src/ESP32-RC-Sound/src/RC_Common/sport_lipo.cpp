@@ -145,10 +145,19 @@ static bool sportFresh(const SportBusValue& v, unsigned long now) {
     return v.ms != 0 && (now - v.ms) <= SPORT_VALUE_MAX_AGE;
 }
 
-static void sportBusRecord(uint16_t dataId, uint32_t val) {
+// 1.9.1: GPS-Sensoren (ArduPilot/PX4/iNav, auch der "GPS-Koordinator")
+// senden die Satellitenzahl als T2 (0x0410): Wert = Satelliten*10 + Fix.
+// T2 von der ID, die auch GPS sendet (ab Werk 0x83 = FrSky-GPS-ID), ist
+// deshalb die Satellitenzahl und keine Temperatur.
+static uint8_t       sportGpsPoll = 0x83;
+static SportBusValue sportSats = {};
+
+static void sportBusRecord(uint16_t dataId, uint32_t val, uint8_t poll) {
     SportKind k = sportKind(dataId);
     if (k == SK_NONE || k == SK_CELLS) return;
     unsigned long t = sportNow ? sportNow : 1;   // 0 heisst "nie"
+    if (k >= SK_GPS_LATLON && k <= SK_GPS_COURSE) sportGpsPoll = poll;
+    if (k == SK_T2 && poll == sportGpsPoll) { sportSats.raw = val; sportSats.ms = t; return; }
     if (k == SK_GPS_LATLON) {
         SportBusValue& v = sportGpsIsLon(val) ? sportLon : sportLat;
         v.raw = val; v.ms = t;
@@ -250,7 +259,7 @@ static void sportProcessByte(uint8_t b) {
                 // 1.8.4: jede gueltige Antwort fuer den Bus-Scan merken
                 sportScanRecord(lastPollId, dataId, val);
                 // 1.9.0: alle bekannten Werte (GPS, Vario, FAS, ...) merken
-                sportBusRecord(dataId, val);
+                sportBusRecord(dataId, val, lastPollId);
 
                 if (dataId < SPORT_CELLS_ID || dataId > (SPORT_CELLS_ID + 0x0F)) break;
 
@@ -323,7 +332,7 @@ void sportLipoInit(HardwareSerial* serial, uint8_t rxPin, uint8_t txPin, uint32_
         memset(&lipoSensor[i], 0, sizeof(LipoSensorData));
     }
     memset(sportBus, 0, sizeof(sportBus));
-    sportLat = {}; sportLon = {};
+    sportLat = {}; sportLon = {}; sportSats = {};
 
     rxState    = WAIT_START;
     pollSensor = 0;
@@ -584,8 +593,9 @@ static bool sportSendItem(CRSF& crsf, uint8_t item, unsigned long now) {
             int32_t alt = sportFresh(sportBus[SK_GPS_ALT], now) ? sportCmToM(sportBus[SK_GPS_ALT].raw) : 0;
             uint16_t spd = sportFresh(sportBus[SK_GPS_SPEED], now) ? sportKnotsMilliToKmh10(sportBus[SK_GPS_SPEED].raw) : 0;
             uint16_t crs = sportFresh(sportBus[SK_GPS_COURSE], now) ? sportCourse(sportBus[SK_GPS_COURSE].raw) : 0;
-            // FrSky-GPS sendet keine Satellitenzahl: 0
-            crsf.send_tele_GPS(sportGpsDegE7(sportLat.raw), sportGpsDegE7(sportLon.raw), spd, crs, (uint16_t)alt, 0);
+            // Satelliten aus T2 des GPS-Sensors (Wert/10), sonst 0
+            uint8_t sats = sportFresh(sportSats, now) ? (uint8_t)((sportSats.raw / 10) > 99 ? 99 : sportSats.raw / 10) : 0;
+            crsf.send_tele_GPS(sportGpsDegE7(sportLat.raw), sportGpsDegE7(sportLon.raw), spd, crs, (uint16_t)alt, sats);
             return true;
         }
         case ST_BARO: {
@@ -654,6 +664,7 @@ String sportBusJson() {
         if (sportFresh(sportBus[SK_GPS_COURSE], now)) g += ",\"crs\":" + String(sportCourse(sportBus[SK_GPS_COURSE].raw) / 100.0f, 1);
         add("gps", g + "}");
     }
+    if (sportFresh(sportSats, now)) add("sats", String(sportSats.raw / 10));
     if (sportFresh(sportBus[SK_ALT], now))      add("alt", String((int32_t)sportBus[SK_ALT].raw / 100.0f, 2));
     if (sportFresh(sportBus[SK_VSPEED], now))   add("vs", String((int32_t)sportBus[SK_VSPEED].raw / 100.0f, 2));
     if (sportFresh(sportBus[SK_VFAS], now))     add("vfas", String(sportBus[SK_VFAS].raw / 100.0f, 2));
