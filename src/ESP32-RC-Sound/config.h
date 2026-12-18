@@ -124,19 +124,6 @@ struct ConfigData {
     uint8_t sport_poll_id[2];    // S.Port Physical Poll-ID Sensor 1+2 (z.B. 0xA1, 0x22)
     uint8_t sport_src;           // v7.29: Index Zellen-Quelle (0 = Quelle 1+2), NVS "spsrc"
 
-    // Diese zwei Felder stammen aus einem nie fertig implementierten
-    // Entwurf fuer "Ebenenumschaltung" (2 dedizierte Kanaele: Um-Kanal
-    // waehlt eine von mehreren Ebenen, Kanal liefert den Wert darin). Es
-    // gibt dafuer keinen Auswerte-Code (weder in Config() noch sonstwo) -
-    // die Felder werden nur geladen/gespeichert, aber nirgends gelesen.
-    // Die "MKan"-Mehrfachadress-Erweiterung (Quelltyp 6, Bereich 80-95)
-    // ist ein ANDERER, hier tatsaechlich implementierter Mechanismus
-    // (2-Bit-Multiswitch-Aufloesung statt eigener Kanaele) und nutzt
-    // bewusst denselben schon reservierten Namen/Zahlenraum weiter. Diese
-    // beiden Felder bleiben unangetastet und weiterhin ungenutzt.
-    int Source_Ebenen_Um_Kanal;  // Ebenen Umschalt-Kanal (999=deaktiviert) - reserviert, ungenutzt
-    int Source_Ebenen_Kanal;     // Ebenen Werte-Kanal    (999=deaktiviert) - reserviert, ungenutzt
-
     int Hardware_Config;         // 0=V1, 1=V2, 2=V3 (siehe Port-Modell am
                                   // Dateianfang) - AKTIV LAUFENDER Wert, wird
                                   // nur beim Boot in loadConfig() neu gesetzt.

@@ -37,8 +37,6 @@ extern int PortC_GPS_Enabled_boot;
 
 
 WebServer     WebServerManager::server(80);
-int           WebServerManager::Menu             = 0;
-String        WebServerManager::valueString      = "";
 unsigned long WebServerManager::lastSdActivityMs = 0;
 
 // v7.16: Cooldown-Dauer nach einer SD-Schreiboperation, bevor der naechste
@@ -79,20 +77,6 @@ static char storedApSsid[32]     = "";
 static char storedApPassword[64] = "";
 static bool apActive             = false;
 
-// URL-Dekodierung
-String WebServerManager::urlDecode(const String& s) {
-  String result = "";
-  result.reserve(s.length());
-  for (int i = 0; i < (int)s.length(); i++) {
-    if (s[i] == '+') { result += ' '; }
-    else if (s[i] == '%' && i+2 < (int)s.length()) {
-      char hex[3] = { s[i+1], s[i+2], 0 };
-      result += (char)strtol(hex, nullptr, 16);
-      i += 2;
-    } else { result += s[i]; }
-  }
-  return result;
-}
 
 // ── Routen registrieren - IMMER aus setup() aufgerufen, unabhaengig vom ──
 // WifiPin-Zustand: das eigentliche Ein-/Ausschalten von AP-Funk und
@@ -1301,92 +1285,22 @@ void WebServerManager::handleApiSound() {
 }
 
 // ── Haupt-Request-Handler ────────────────────────────────────────────────
-// Alle GET-Requests landen hier (onNotFound + on("/"))
+// Liefert die Seite (onNotFound + on("/")). Die alte Bedienung per
+// GET-Parameter (/next, /back, /Sound/on, ?menu=, ?VolumenSound=, ?WiFi_SSID=
+// usw.) aus der Original-Webseite ist entfernt; die heutige Seite arbeitet
+// nur ueber /api/*.
 void WebServerManager::handleRequest() {
   const String uri = server.uri();
-
-  // ── Navigation ────────────────────────────────────────────────────────
-  if (uri == "/next" || server.hasArg("next"))      { Menu++; }
-  if (uri == "/back" || server.hasArg("back"))      { Menu--; }
-  if (server.hasArg("menu"))  { Menu = server.arg("menu").toInt(); }
-  // Menu kommt roh aus ?menu=... - safeMenu begrenzt ihn auf einen gueltigen
-  // Index in Sound_on_web[] (Groesse RCSOUND_NUM_SLOTS), BEVOR er hier
-  // benutzt wird, damit ein beliebiger Client-Wert nicht ausserhalb des
-  // Arrays schreiben kann.
-  uint8_t safeMenu = (uint8_t)constrain(Menu, 0, RCSOUND_NUM_SLOTS - 1);
-  if (uri == "/Sound/on")  { Sound_on_web[safeMenu] = true; }
-  // v7.16: kein sofortiges saveConfigForce() mehr hier (siehe Kommentar bei
-  // handleApiConfigPost()) - nur noch markDirty(), der eigentliche Schreib-
-  // vorgang laeuft ueber die debounced+cooldown-geschuetzte Pruefung in
-  // loop().
-  if (uri == "/save")      { markDirty(); }
-  if (uri == "/setsbus")   { set_sbus(); }
-  if (uri == "/setpwm")    { set_pwm(); }
-  if (uri == "/setpin")    { set_pin(); }
-
-  // ── PWM Skalierung (eigene Route /setPWM?pwmMin=X&pwmMax=Y) ──────────
-  if (uri == "/setPWM") {
-    if (server.hasArg("pwmMin")) { config.PWM_scale_min = constrain(server.arg("pwmMin").toInt(),0,4095); markDirty(); }
-    if (server.hasArg("pwmMax")) { config.PWM_scale_max = constrain(server.arg("pwmMax").toInt(),0,4095); markDirty(); }
-  }
-
-  // safeMenu ist bereits oben bei "/Sound/on" berechnet (siehe dort) und
-  // wird fuer die Array-Zugriffe unten (Volumen_Sound[safeMenu] etc.)
-  // verwendet - NICHT das unbegrenzte Menu selbst, das ausserhalb der
-  // Arrays liegen koennte (Speicherkorruption bei z.B. "?menu=99&...").
-
-  // ── Numerische Parameter (alle via /?KEY=VAL& ) ───────────────────────
-  // Dieselben Grenzen wie in handleApiSound()/handleApiConfigPost() - anders
-  // als die moderne /api/*-Route liefen diese Legacy-Parameter sonst
-  // ungeprueft per toInt() (ungueltige Quellen, negative Lautstaerken oder
-  // widerspruechliche PWM-Grenzen waeren moeglich).
-  // WebServer.h: server.arg("KEY") liefert den Wert, server.hasArg() prüft Existenz
-  if (server.hasArg("VolumenSound"))         { config.Volumen_Sound[safeMenu]      = constrain(server.arg("VolumenSound").toInt(),0,200);      markDirty(); }
-  if (server.hasArg("Drehzahlmin"))          { config.Min_Speed_Sound_0            = constrain(server.arg("Drehzahlmin").toInt(),0,200);       markDirty(); }
-  if (server.hasArg("Drehzahlmax"))          { config.Max_Speed_Sound_0            = constrain(server.arg("Drehzahlmax").toInt(),100,600);     markDirty(); }
-  if (server.hasArg("shutdowndelay"))        { config.shutdowndelay                = constrain(server.arg("shutdowndelay").toInt(),0,60);      markDirty(); }
-  if (server.hasArg("MotorMODE"))            { config.throttle_mode                = constrain(server.arg("MotorMODE").toInt(),0,1);           markDirty(); }
-  if (server.hasArg("MotorOnToggle"))        { config.engine_on_toggle             = constrain(server.arg("MotorOnToggle").toInt(),0,1);       markDirty(); }
-  if (server.hasArg("SoundON"))              { config.Source_Start_Sound[safeMenu] = server.arg("SoundON").toInt();                            markDirty(); }
-  if (server.hasArg("SoundSPEED"))           { config.Source_Speed_Sound_0         = server.arg("SoundSPEED").toInt();                         markDirty(); }
-  if (server.hasArg("RCSytem"))              { config.Einkanal_RC_System           = constrain(server.arg("RCSytem").toInt(),0,6);             markDirty(); }
-  if (server.hasArg("SbuschannelEinkanal"))  { config.Einkanal_Channel             = constrain(server.arg("SbuschannelEinkanal").toInt(),0,999); markDirty(); }
-  if (server.hasArg("MODULADRESSE"))         { config.modul_adress                 = constrain(server.arg("MODULADRESSE").toInt(),0,20);       markDirty(); }
-  if (server.hasArg("SportPollID0"))         { config.sport_poll_id[0]             = (uint8_t)strtol(server.arg("SportPollID0").c_str(), nullptr, 16); markDirty(); }
-  if (server.hasArg("SportPollID1"))         { config.sport_poll_id[1]             = (uint8_t)strtol(server.arg("SportPollID1").c_str(), nullptr, 16); markDirty(); }
-  if (server.hasArg("EinkanalMode"))         { config.Einkanal_mode                = server.arg("EinkanalMode").toInt();                       markDirty(); }
-  if (server.hasArg("SoundMODE"))            { config.Mode_Sound[safeMenu]         = constrain(server.arg("SoundMODE").toInt(),0,2);           markDirty(); }
-  if (server.hasArg("ThrottleRamp"))         { config.throttle_ramp                = constrain(server.arg("ThrottleRamp").toInt(),0,50);       markDirty(); }
-  if (server.hasArg("ThrottleDeadBand"))     { config.throttle_dead_band           = constrain(server.arg("ThrottleDeadBand").toInt(),0,50);   markDirty(); }
-  if (server.hasArg("HardwareConfig"))       { config.Hardware_Config_Pending      = constrain(server.arg("HardwareConfig").toInt(),0,2);      markDirty();
-    Serial.printf("[Legacy] Hardware_Config_Pending -> %d (wirkt erst nach Neustart)\n", config.Hardware_Config_Pending); }
-
-  // ── String-Parameter (URL-dekodiert) ─────────────────────────────────
-  if (server.hasArg("WiFi_SSID")) {
-    valueString = urlDecode(server.arg("WiFi_SSID"));
-    strncpy(config.WiFi_SSID, valueString.c_str(), sizeof(config.WiFi_SSID)-1);
-    config.WiFi_SSID[sizeof(config.WiFi_SSID)-1] = '\0'; markDirty();
-  }
-  if (server.hasArg("WiFi_Password")) {
-    valueString = urlDecode(server.arg("WiFi_Password"));
-    strncpy(config.WiFi_Password, valueString.c_str(), sizeof(config.WiFi_Password)-1);
-    config.WiFi_Password[sizeof(config.WiFi_Password)-1] = '\0'; markDirty();
-  }
-  if (server.hasArg("WiFi_IP")) {
-    valueString = urlDecode(server.arg("WiFi_IP"));
-    strncpy(config.WiFi_IP, valueString.c_str(), sizeof(config.WiFi_IP)-1);
-    config.WiFi_IP[sizeof(config.WiFi_IP)-1] = '\0'; markDirty();
-  }
-  if (server.hasArg("Device_Name")) {
-    valueString = urlDecode(server.arg("Device_Name"));
-    strncpy(config.Device_Name, valueString.c_str(), sizeof(config.Device_Name)-1);
-    config.Device_Name[sizeof(config.Device_Name)-1] = '\0'; markDirty();
-  }
-
-  Menu = constrain(Menu, 0, 12);
+  // "/save": Seite meldet "jetzt speichern" - nur markDirty(), der eigentliche
+  // Schreibvorgang laeuft debounced in loop().
+  if (uri == "/save") { markDirty(); sendOk(server); return; }
+  // Voreinstellungen im Reiter Motor (Knöpfe SBUS / PWM / PIN)
+  if (uri == "/setsbus") { set_sbus(); sendOk(server); return; }
+  if (uri == "/setpwm")  { set_pwm();  sendOk(server); return; }
+  if (uri == "/setpin")  { set_pin();  sendOk(server); return; }
 
   // HTML direkt aus Flash senden – 0 Bytes RAM, sofortiger TTFB
-  server.sendHeader("Content-Encoding", "gzip");   // v7.32
+  server.sendHeader("Content-Encoding", "gzip");
   server.send_P(200, "text/html", (const char*)RCSOUND_HTML_GZ, RCSOUND_HTML_GZ_LEN);
 }
 

@@ -62,8 +62,6 @@ void Reset_all() {
     config.PortB_Role             = UROLE_OFF;
     config.PortB_Baud             = uartRoleDefaultBaud(UROLE_CRSF);
     config.PortC_GPS_Enabled      = 0;
-    config.Source_Ebenen_Um_Kanal = 999;
-    config.Source_Ebenen_Kanal    = 999;
     config.Hardware_Config        = 0;
     config.Hardware_Config_Pending = 0;
     config.PWM_scale_min          = 1000;
@@ -89,7 +87,6 @@ static void applyPreset(const int srcs[RCSOUND_NUM_SLOTS], int spd) {
     for (int i = 0; i < RCSOUND_NUM_SLOTS; i++) { config.Source_Start_Sound[i]=srcs[i]; config.Volumen_Sound[i]=100; config.Mode_Sound[i]=0; }
     config.Source_Speed_Sound_0=spd; config.Min_Speed_Sound_0=100; config.Max_Speed_Sound_0=300;
     config.shutdowndelay=0; config.engine_on_toggle=0; config.Einkanal_Channel=999;
-    config.Source_Ebenen_Um_Kanal=999; config.Source_Ebenen_Kanal=999;
     config.throttle_ramp=20; config.throttle_dead_band=10;
     config.PWM_scale_min=1000; config.PWM_scale_max=2000;
     configDirty=true;
@@ -250,8 +247,6 @@ void loadConfig() {
     config.sport_poll_id[1]       = (uint8_t)p.getInt("spid1", 0x22);
     config.sport_src              = sportSourceClamp(p.getInt("spsrc", 0));   // v7.29
     leakNvsLoad(p, config.Leak);   // v7.32: Leckagesensor
-    config.Source_Ebenen_Um_Kanal = p.getInt("ebum", 999);
-    config.Source_Ebenen_Kanal    = p.getInt("ebk",  999);
     config.Hardware_Config        = p.getInt("hwcfg",0);
     // Hardware_Config kennt nur V1/V2/V3 (0-2). Ein aelterer NVS-Stand mit
     // 3 oder 4 wird hier auf 2 (V3) begrenzt - die Platine/Pinbelegung war
@@ -361,8 +356,6 @@ void saveConfigForce() {
     p.putInt("spid1",(int)config.sport_poll_id[1]);
     p.putInt("spsrc",(int)config.sport_src);   // v7.29
     leakNvsSave(p, config.Leak);   // v7.32: Leckagesensor
-    p.putInt("ebum", config.Source_Ebenen_Um_Kanal);
-    p.putInt("ebk",  config.Source_Ebenen_Kanal);
     p.putInt("hwcfg",config.Hardware_Config);
     p.putInt("hwcfgp",config.Hardware_Config_Pending);
     p.putInt("pwmin",config.PWM_scale_min);
