@@ -2,6 +2,15 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.40 (RC_Common 1.9.0)
+- **S.Port wie bei FrSky (Schritt 3 von „S.Port komplett“):** Das Modul pollt jetzt jede ID laufend, die am Bus antwortet, nicht mehr nur die zwei LiPo-IDs. Mehrere Sensoren an einem S.Port-Bus funktionieren so wie an einem FrSky-Empfänger.
+- **Beliebig viele LiPo-Sensoren (bis 6):** „LiPo Sensor 1/2“ bleiben Pack 1/2. Jeder weitere FLVSS mit eigener ID wird erkannt und bekommt einen eigenen Pack mit eigener Zellen-Quelle (Basis + Pack-Nummer).
+- **S.Port-GPS** (Data-IDs 0x0800–0x0840: Position, Höhe, Geschwindigkeit, Kurs) geht als CRSF-GPS an den Sender. Liefert es eine Position, hat es Vorrang vor einem NMEA-GPS an Port B/C. Satellitenzahl sendet ein S.Port-GPS nicht, sie steht auf 0.
+- Weitere Sensoren: Vario (Höhe, Steigen → CRSF Baro-Höhe), FAS (Spannung, Strom, Tank → CRSF Akku), Drehzahl, Temperatur T1/T2 (CRSF Temperatur, Quelle 10) und Fahrtmesser.
+- Telemetrie reihum, höchstens 2 CRSF-Frames alle 100 ms, damit der Rückkanal nicht überläuft.
+- Weboberfläche: Reiter LiPo zeigt alle erkannten Packs mit ID. Die Debug-Seite zeigt unter „S.Port Diagnose“ die erkannten Werte („Telemetrie aus dem S.Port“).
+- Noch nicht auf Hardware getestet (Abgleich mit der Scan-Liste der echten Sensoren steht aus).
+
 ## v7.39 (RC_Common 1.8.5)
 - **Fix Neustart-Schleife beim Laden des Lua-Menüs** („Stack smashing protect failure“, Lua blieb bei 37 % hängen). Der Ordner „Einstellungen (ELRS CRSF)“ hat 29 Einträge (Einstellungen, LiPo, Leck). Name und Liste passten nicht mehr in das 64-Byte-CRSF-Paket, die Firmware schrieb 2 Byte darüber hinaus und zerstörte den Stack. Ordner werden jetzt wie lange Auswahlfelder in mehreren Teilen (Chunks) gesendet (CRSF_ESP32 1.2.3).
 - Kein Zusammenhang mit dem S.Port-Bus-Scan. Host-Test für große Ordner ergänzt. Noch nicht auf Hardware getestet.

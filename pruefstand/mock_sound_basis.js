@@ -36,7 +36,10 @@ PST.register('mock_sound_basis', function (variant, ctx) {
     d.crsf_diag = { raw_bytes: Math.round(t * 1450) % 1e7, valid_frames: Math.round(t * 150) % 1e6, crc_errors: 0, device_pings: 3, param_reads: 41, param_writes: 2 };
     d.wifi = { active: apActive, bus_ok: true };
     if (boot.portb === 2) { d.sport.total_v = 11.82; d.sport.min_cell = 3.93; d.sport.cells = 3; d.sport.soc = 78;
-      d.sport.packs[0] = { online: true, cells: 3, total: 11.82, min: 3.93, cv: [3.95, 3.94, 3.93, 0, 0, 0] };
+      d.sport.packs[0] = { id: 2, online: true, cells: 3, total: 11.82, min: 3.93, cv: [3.95, 3.94, 3.93, 0, 0, 0] };
+      d.sport.packs[1] = { id: 3, online: true, cells: 3, total: 11.85, min: 3.94, cv: [3.96, 3.95, 3.94, 0, 0, 0] };
+      // v7.40: erkannte S.Port-Werte (hier GPS an ID 4)
+      d.sport.bus = { gps: { lat: 51.227741, lon: 6.773456, alt: 40, kmh: 3.7, crs: 180 } };
       // v7.37: Bus-Scan, Beispiel: 2 LiPo-Sensoren (ID 2/3) + S.Port-GPS (ID 4)
       d.sport.scan = { polls: Math.round(t * 11), ids: [
         { id: 2, poll: 'A1', age: 40, frames: Math.round(t * 5), d: [['0300', Math.round(t * 5), '0F5C4F52']] },
