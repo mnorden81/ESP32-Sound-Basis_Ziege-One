@@ -30,8 +30,6 @@ public:
 
 private:
   static WebServer     server;
-  static int           Menu;
-  static String        valueString;
   static unsigned long lastSdActivityMs;
   // Von jeder SD-Schreiboperation (Upload-Ende, Sound-/Backup-Loeschen)
   // aufgerufen - startet/verlaengert die Cooldown-Zeit fuer
@@ -72,5 +70,4 @@ private:
   // schaltet enableAP()/disableAP() sofort, ohne Neustart und ohne die
   // Konfiguration zu aendern (siehe Kommentare in WebServerManager.cpp).
   static void      handleApiWifiEnable();
-  static String    urlDecode(const String& s);
 };

@@ -2,6 +2,12 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.38 (RC_Common 1.8.4)
+- **Alte Bedienung per Adresszeile entfernt.** Die Firmware nahm noch Befehle der früheren Original-Webseite an (`/next`, `/back`, `/Sound/on`, `/setPWM`, `?menu=`, `?VolumenSound=`, `?SoundON=`, `?HardwareConfig=`, `?WiFi_SSID=` usw.). Die heutige Weboberfläche benutzt keinen davon, sie arbeitet über `/api/*`. Die Knöpfe „Voreinstellungen“ SBUS/PWM/PIN (`/setsbus`, `/setpwm`, `/setpin`) und `/save` bleiben und antworten jetzt mit `{"ok":true}` statt mit der ganzen Seite.
+- Unbenutzte „Ebenen“-Einstellungen entfernt (`Source_Ebenen_Um_Kanal`, `Source_Ebenen_Kanal`, NVS `ebum`/`ebk`): ein nie fertiger Entwurf, der nur gespeichert, aber nirgends ausgewertet wurde.
+- S.Port-Diagnose verweist auf den Reiter LiPo statt auf „Seite 12“.
+- PWM-, Pin- und Hardware-Config V1–V3 bleiben unverändert (die braucht diese Platine). Noch nicht auf Hardware getestet.
+
 ## v7.37 (RC_Common 1.8.4)
 - **S.Port Bus-Scan (Diagnose, Schritt 1 von „S.Port komplett“):** Jeder dritte Poll fragt reihum alle 28 Physical IDs ab, so wie ein FrSky-Empfänger. Die Debug-Seite zeigt unter „S.Port Diagnose“ jede ID, die antwortet, mit ihren Data-IDs, Anzahl und letztem Rohwert. So ist sichtbar, was z. B. ein S.Port-GPS sendet.
 - Telemetrie unverändert: Ausgewertet werden weiter die Zellen der zwei LiPo-IDs. Jeder LiPo-Sensor wird jetzt etwa alle 90 ms statt 60 ms abgefragt.

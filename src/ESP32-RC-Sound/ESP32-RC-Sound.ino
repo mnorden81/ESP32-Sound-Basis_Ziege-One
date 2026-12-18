@@ -115,7 +115,7 @@
 #include "sound_map.h"
 #include <new>
 
-uint16_t Version = 737;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 738;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -184,8 +184,6 @@ uint16_t einkanal_SpeicherWM_Grp[RCSOUND_NUM_GROUPS] = {};
 uint8_t  einkanal_Gruppe[RCSOUND_NUM_GROUPS] = {};
 uint32_t einkanal_Flat16          = 0;
 
-int      Source_Ebenen_Um_Kanal_wert = 0;
-int      Source_Ebenen_Kanal_wert    = 0;
 
 
 // ── Hardware ──────────────────────────────────────────────────────────
