@@ -2,6 +2,10 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.41 (RC_Common 1.9.1)
+- **S.Port-GPS: Satellitenzahl.** GPS-Sensoren wie der eigene GPS-Koordinator senden die Satellitenzahl als „Temp2“ (Data-ID 0x0410, Wert = Satelliten × 10 + Fix). Kommt dieser Wert von der GPS-ID (ab Werk ID 4 / 0x83), geht er jetzt als Satellitenzahl ins CRSF-GPS statt als Temperatur. Die Debug-Seite zeigt „GPS Satelliten“ auch schon vor dem ersten Fix.
+- Noch nicht auf Hardware getestet.
+
 ## v7.40 (RC_Common 1.9.0)
 - **S.Port wie bei FrSky (Schritt 3 von „S.Port komplett“):** Das Modul pollt jetzt jede ID laufend, die am Bus antwortet, nicht mehr nur die zwei LiPo-IDs. Mehrere Sensoren an einem S.Port-Bus funktionieren so wie an einem FrSky-Empfänger.
 - **Beliebig viele LiPo-Sensoren (bis 6):** „LiPo Sensor 1/2“ bleiben Pack 1/2. Jeder weitere FLVSS mit eigener ID wird erkannt und bekommt einen eigenen Pack mit eigener Zellen-Quelle (Basis + Pack-Nummer).

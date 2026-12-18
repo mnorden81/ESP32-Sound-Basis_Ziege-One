@@ -1153,6 +1153,7 @@ function renderDbg(){
     if(b){
       var L=[];
       if(b.gps)L.push(['GPS',b.gps.lat+', '+b.gps.lon+(b.gps.alt!==undefined?' &middot; '+b.gps.alt+' m':'')+(b.gps.kmh!==undefined?' &middot; '+b.gps.kmh+' km/h':'')+(b.gps.crs!==undefined?' &middot; '+b.gps.crs+'&deg;':'')]);
+      if(b.sats!==undefined)L.push(['GPS Satelliten',b.sats+(b.gps?'':' (noch keine Position)')]);
       if(b.alt!==undefined)L.push(['Vario H&ouml;he',b.alt+' m']);
       if(b.vs!==undefined)L.push(['Vario Steigen',b.vs+' m/s']);
       if(b.vfas!==undefined)L.push(['FAS Spannung',b.vfas+' V']);
