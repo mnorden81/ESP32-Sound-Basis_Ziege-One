@@ -1148,6 +1148,18 @@ function renderDbg(){
     else if(s.valid_frames==0 && s.no_response>0) hint='Polls werden gesendet, aber es kommt nie ein gueltiges DATA_FRAME zurueck - passt die konfigurierte Physical ID (Seite 12) zu den tatsaechlich angeschlossenen FLVSS/MLVSS-Sensoren?';
     else if(s.crc_errors>s.valid_frames) hint='Viele CRC-Fehler im Verhaeltnis zu gueltigen Frames - deutet auf Stoerungen oder eine wacklige Verbindung hin.';
     if(hint) h+='<div style="font-size:11px;color:var(--sub);margin-top:8px">'+hint+'</div>';
+    // v7.37: Bus-Scan - welche Physical IDs antworten und mit welchen Data-IDs
+    var sc=s.scan;
+    if(sc){
+      h+='<div style="margin-top:10px;font-weight:600">Bus-Scan (alle 28 IDs, '+sc.polls+' Abfragen)</div>';
+      if(!sc.ids||!sc.ids.length) h+='<div style="font-size:12px;color:var(--sub)">Noch keine Antwort. Ein Durchlauf dauert etwa 2,5 s.</div>';
+      else sc.ids.forEach(function(e){
+        var st=e.age<3000?'<span style="color:var(--green)">aktiv</span>':'<span style="color:var(--yellow)">vor '+Math.round(e.age/1000)+' s</span>';
+        h+='<div class="row"><span class="lbl">ID '+e.id+' (0x'+e.poll+')</span><span>'+st+', '+e.frames+' Antworten</span></div>';
+        h+='<div style="font-family:var(--mono);font-size:11px;color:var(--sub);margin:0 0 6px 8px">'+
+          e.d.map(function(d){return 'Data-ID 0x'+d[0]+' &times;'+d[1]+' = 0x'+d[2];}).join('<br>')+'</div>';
+      });
+    }
     sd.innerHTML=h;
   }
   // CRSF Diagnose (Learning aus ESP32-GPS-Telemetry)
