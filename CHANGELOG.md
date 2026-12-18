@@ -2,6 +2,10 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.39 (RC_Common 1.8.5)
+- **Fix Neustart-Schleife beim Laden des Lua-Menüs** („Stack smashing protect failure“, Lua blieb bei 37 % hängen). Der Ordner „Einstellungen (ELRS CRSF)“ hat 29 Einträge (Einstellungen, LiPo, Leck). Name und Liste passten nicht mehr in das 64-Byte-CRSF-Paket, die Firmware schrieb 2 Byte darüber hinaus und zerstörte den Stack. Ordner werden jetzt wie lange Auswahlfelder in mehreren Teilen (Chunks) gesendet (CRSF_ESP32 1.2.3).
+- Kein Zusammenhang mit dem S.Port-Bus-Scan. Host-Test für große Ordner ergänzt. Noch nicht auf Hardware getestet.
+
 ## v7.38 (RC_Common 1.8.4)
 - **Alte Bedienung per Adresszeile entfernt.** Die Firmware nahm noch Befehle der früheren Original-Webseite an (`/next`, `/back`, `/Sound/on`, `/setPWM`, `?menu=`, `?VolumenSound=`, `?SoundON=`, `?HardwareConfig=`, `?WiFi_SSID=` usw.). Die heutige Weboberfläche benutzt keinen davon, sie arbeitet über `/api/*`. Die Knöpfe „Voreinstellungen“ SBUS/PWM/PIN (`/setsbus`, `/setpwm`, `/setpin`) und `/save` bleiben und antworten jetzt mit `{"ok":true}` statt mit der ganzen Seite.
 - Unbenutzte „Ebenen“-Einstellungen entfernt (`Source_Ebenen_Um_Kanal`, `Source_Ebenen_Kanal`, NVS `ebum`/`ebk`): ein nie fertiger Entwurf, der nur gespeichert, aber nirgends ausgewertet wurde.
