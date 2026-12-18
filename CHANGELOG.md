@@ -4,6 +4,7 @@ Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getre
 
 ## v7.43 (RC_Common 1.9.3)
 - RC_Common 1.9.3: S.Port komplett jetzt in allen Modulen. Die Zeilen „Telemetrie aus dem S.Port“ und „Bus-Scan“ der Debug-Seite kommen aus dem gemeinsamen `/rc_common.js`, Anzeige unverändert. Keine Funktionsänderung am Modul.
+- v7.42 auf Hardware getestet (18.12.2026): GPS-Karte mit S.Port-GPS und S.Port-Diagnose mit zwei FLVSS + GPS. README: neuer Abschnitt „Mehrere S.Port-Sensoren an einer Leitung“ mit Screenshot.
 
 ## v7.42 (RC_Common 1.9.2)
 - Debug-Seite: Die Karte „GPS“ zeigt jetzt auch ein S.Port-GPS (Quelle, Fix, Satelliten, Geschwindigkeit) statt „GPS ist aus“.
