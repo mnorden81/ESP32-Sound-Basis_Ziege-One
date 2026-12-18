@@ -67,39 +67,6 @@ static unsigned long s_testUntil = 0;
 
 static constexpr unsigned long LEAK_INTERVAL_MS = 1000;
 
-// Klassischer ESP32: Spannung ueber den alten ADC-Treiber (driver/adc.h)
-// messen, nicht ueber analogReadMilliVolts(). Seit RC_Common 1.8.2.
-// Grund: Die Sound-Basis nutzt den alten I2S-Treiber (driver/i2s.h), der auf
-// dem ESP32 den alten ADC-Treiber mitbringt. analogRead*() des Arduino-Cores
-// bringt den neuen (adc_oneshot). Sind beide in der Firmware, bricht ESP-IDF
-// schon beim Start ab ("ADC: CONFLICT! driver_ng is not allowed to be used
-// with the legacy driver") und das Modul startet endlos neu (v7.32-v7.34).
-// S3/C3 messen weiter mit analogReadMilliVolts().
-#if defined(CONFIG_IDF_TARGET_ESP32)
-#include "driver/adc.h"
-#include "esp_adc_cal.h"
-static int32_t leakReadMilliVolts(uint8_t pin) {
-    static const int8_t CH[8] = {           // GPIO32..39 -> ADC1-Kanal
-        ADC1_CHANNEL_4, ADC1_CHANNEL_5, ADC1_CHANNEL_6, ADC1_CHANNEL_7,
-        ADC1_CHANNEL_0, ADC1_CHANNEL_1, ADC1_CHANNEL_2, ADC1_CHANNEL_3 };
-    static bool init = false;
-    static esp_adc_cal_characteristics_t chars;
-    if (pin < 32 || pin > 39) return -1;
-    adc1_channel_t ch = (adc1_channel_t)CH[pin - 32];
-    if (!init) {
-        adc1_config_width(ADC_WIDTH_BIT_12);
-        esp_adc_cal_characterize(ADC_UNIT_1, ADC_ATTEN_DB_12, ADC_WIDTH_BIT_12, 1100, &chars);
-        init = true;
-    }
-    adc1_config_channel_atten(ch, ADC_ATTEN_DB_12);   // wie analogRead: 0..~3,1 V
-    int raw = adc1_get_raw(ch);
-    if (raw < 0) return -1;
-    return (int32_t)esp_adc_cal_raw_to_voltage((uint32_t)raw, &chars);
-}
-#else
-static int32_t leakReadMilliVolts(uint8_t pin) { return (int32_t)analogReadMilliVolts(pin); }
-#endif
-
 static bool isAdc1(uint8_t pin) {
 #if defined(CONFIG_IDF_TARGET_ESP32S3)
     return pin >= 1 && pin <= 10;
@@ -140,7 +107,7 @@ void leakUpdate() {
     if (now - s_start < (s_cfg->mode == 1 ? 250UL : 50UL)) return;
     s_charging = false;
     bool low = digitalRead(s_rx) == LOW;
-    s_mv = isAdc1(s_rx) ? leakReadMilliVolts(s_rx) : -1;
+    s_mv = isAdc1(s_rx) ? (int32_t)analogReadMilliVolts(s_rx) : -1;
     int32_t thrMv = leakThrMilliVolts(s_cfg->thr);   // Spannungsschwelle
     s_wet = (s_mv >= 0 && thrMv > 0) ? (s_mv < thrMv) : low;
     digitalWrite(s_tx, LOW);

@@ -2,6 +2,12 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.36 (RC_Common 1.8.3)
+- **Soundausgabe auf den neuen I2S-Treiber umgestellt** (`driver/i2s_std.h` statt `driver/i2s.h`). Espressif hat den alten Treiber mit ESP-IDF 5.0 abgekündigt und entfernt ihn in ESP-IDF 6.0 ganz, der kommende Arduino-Core 4.0 könnte die Firmware sonst nicht mehr bauen. Einstellungen unverändert: Philips-I2S, 16 Bit Stereo, 44,1 kHz, DMA 8 × 256, Stille bei Leerlauf. Nur `XT_I2S_Audio` geändert; Mischer, Ausblenden, Schleifen und SD-Nachladen sind gleich geblieben.
+- Kein MCLK-Ausgang mehr, auch nicht versehentlich auf GPIO0. MAX98357A und PCM5102A (SCK auf GND) brauchen keinen.
+- Lecksensor misst wieder mit `analogReadMilliVolts()` wie in allen anderen Modulen (RC_Common 1.8.3). Der Umweg über den alten ADC-Treiber aus v7.35 ist nicht mehr nötig, weil der alte I2S-Treiber den Konflikt verursacht hat. Der alte ADC-Treiber fällt in ESP-IDF 6.0 ebenfalls weg.
+- Noch nicht auf Hardware getestet (Hörtest nötig).
+
 ## v7.35 (RC_Common 1.8.2)
 - **Fix Bootschleife nach dem Flashen (v7.32 bis v7.34):** Das Modul startete sofort endlos neu, im Log „ADC: CONFLICT! driver_ng is not allowed to be used with the legacy driver“. Ursache: Der Leckagesensor (seit v7.32) misst mit `analogReadMilliVolts()` (neuer ADC-Treiber), die Soundausgabe nutzt den alten I2S-Treiber, der auf dem ESP32 den alten ADC-Treiber mitbringt. Beide zusammen lässt ESP-IDF nicht zu. Der Leckagesensor misst jetzt auf dem ESP32 über den alten ADC-Treiber, Soundausgabe unverändert.
 - Noch nicht auf Hardware getestet.
