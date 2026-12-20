@@ -106,7 +106,7 @@
 #include "config.h"
 #include "WebServerManager.h"
 #include "src/RC_Common/uart_ports.h"     // Port B: Rollen starten, Telemetrie
-#include "src/RC_Common/sport_lipo.h"
+#include "src/RC_Common/sport_bus.h"
 #include "src/RC_Common/gps_speed.h"
 #include "src/RC_Common/lua_menu.h"       // CRSF-/Lua-Menue als Tabelle
 #include "src/RC_Common/wifi_failsafe.h"
@@ -115,7 +115,7 @@
 #include "sound_map.h"
 #include <new>
 
-uint16_t Version = 744;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 745;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
