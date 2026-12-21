@@ -57,6 +57,14 @@
           "id": "v3",
           "name": "Platine V3 (Port A/B/C)"
         }
+      ],
+      "ignore_routes": [
+        "/connecttest.txt",
+        "/ncsi.txt",
+        "/generate_204",
+        "/gen_204",
+        "/hotspot-detect.html",
+        "/library/test/success.html"
       ]
     }
   ]

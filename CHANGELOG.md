@@ -2,6 +2,12 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.46
+- **WLAN bricht nicht mehr nach einigen Minuten ab:** Das Modul beantwortet jetzt die Internet-Prüfung von Windows, Android und Apple (kleiner DNS-Server, Antworten auf `connecttest.txt`, `ncsi.txt`, `generate_204`, `hotspot-detect.html`). Vorher zeigte der Laptop „Kein Internet“ und wechselte nach einigen Minuten kurz in ein anderes WLAN. Anfragen an fremde Adressen bekommen nur eine kurze Weiterleitung auf die Modul-IP.
+- **Kein Hänger mehr, wenn ein Gerät aus dem WLAN fällt:** Die Hauptseite wird mit Zeitlimit (3 s) gesendet. Bisher wartete der Webserver bis zu 17 s auf ein verschwundenes Gerät (`errno 11` im Log), in der Zeit stand das ganze Modul.
+- Gefunden mit einer Diagnose-Version (Speicher, Schleifendauer, WLAN-Clients alle 10 s). Speicher, S.Port und Funk waren unauffällig.
+- Noch nicht auf Hardware getestet.
+
 ## v7.45 (RC_Common 1.10.1)
 - **Aufgeräumt (RC_Common 1.10.1), keine neue Funktion:** In der CRSF-Bibliothek rund 300 Zeilen ungenutzter Code und auskommentierte Debug-Ausgaben entfernt. Die S.Port-Datei heißt jetzt `sport_bus` statt `sport_lipo`, weil sie seit 1.9.0 den ganzen Bus abfragt.
 - Hilfetext zu „LiPo Quelle“: gilt für Pack 1, weitere Packs zählen hoch.

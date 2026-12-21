@@ -18,6 +18,8 @@
 extern FunkLink funk;
 extern uint8_t FunkMode_boot;
 #include <new>
+#include <DNSServer.h>          // v7.46: Internet-Pruefung der Geraete beantworten
+#include <lwip/sockets.h>       // v7.46: Seite mit Zeitlimit senden
 
 // Zugriff auf die CRSF-Instanz aus dem Hauptsketch (fuer Diagnose-Zaehler)
 extern CRSF crsf;
@@ -37,6 +39,7 @@ extern int PortC_GPS_Enabled_boot;
 
 
 WebServer     WebServerManager::server(80);
+static DNSServer dnsServer;   // v7.46, siehe enableAP()
 unsigned long WebServerManager::lastSdActivityMs = 0;
 
 // v7.16: Cooldown-Dauer nach einer SD-Schreiboperation, bevor der naechste
@@ -90,6 +93,19 @@ void WebServerManager::begin(const char* apSsid, const char* apPassword) {
   // Alle Requests auf einen Handler
   server.onNotFound([]() { WebServerManager::handleRequest(); });
   server.on("/", []()    { WebServerManager::handleRequest(); });
+  // v7.46: Internet-Pruefung von Windows, Android und Apple beantworten.
+  // Ohne Antwort zeigt das Geraet "Kein Internet" und wechselt nach einigen
+  // Minuten von selbst in ein anderes WLAN (Laptop war dann kurz weg, die
+  // Seite hing). Der DNS-Server in enableAP() leitet die Pruef-Adressen
+  // hierher.
+  server.on("/connecttest.txt", []() { server.send(200, "text/plain", "Microsoft Connect Test"); });
+  server.on("/ncsi.txt",        []() { server.send(200, "text/plain", "Microsoft NCSI"); });
+  server.on("/generate_204",    []() { server.send(204); });
+  server.on("/gen_204",         []() { server.send(204); });
+  server.on("/hotspot-detect.html", []() {
+    server.send(200, "text/html", "<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>"); });
+  server.on("/library/test/success.html", []() {
+    server.send(200, "text/html", "<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>"); });
   server.on("/sport",         []() { WebServerManager::handleSport();     });
   server.on("/api/config", HTTP_GET,  []() { WebServerManager::handleApiConfig(); });
   server.on("/api/config", HTTP_POST, []() { WebServerManager::handleApiConfigPost(); });
@@ -149,7 +165,11 @@ void WebServerManager::enableAP() {
   IPAddress apIP, gw, subnet(255,255,255,0);
   if (!apIP.fromString(config.WiFi_IP)) apIP.fromString("192.168.1.1");
   gw = apIP;
-  WiFi.softAPConfig(apIP, gw, subnet);
+  // v7.46: DHCP nennt das Modul als DNS-Server, der DNS-Server beantwortet
+  // jeden Namen mit der eigenen IP (fuer die Internet-Pruefung, siehe begin()).
+  WiFi.softAPConfig(apIP, gw, subnet, IPAddress((uint32_t)0), apIP);
+  dnsServer.setErrorReplyCode(DNSReplyCode::NoError);
+  dnsServer.start(53, "*", apIP);
   server.begin();
   apActive = true;
   Serial.print("AP gestartet, IP: ");
@@ -162,6 +182,7 @@ void WebServerManager::enableAP() {
 void WebServerManager::disableAP() {
   if (!apActive) return;
   server.stop();
+  dnsServer.stop();   // v7.46
   WiFi.softAPdisconnect(true);   // mit Funk bleibt die STA-Seite (ESP-NOW) an
   funk.wifiChanged();
   apActive = false;
@@ -175,6 +196,7 @@ bool WebServerManager::isApActive() { return apActive; }
 
 // ── handleClient(): non-blocking, kehrt sofort zurueck ──────────────────
 void WebServerManager::Webpage() {
+  dnsServer.processNextRequest();   // v7.46 (beim AsyncUDP-DNS ohne Wirkung)
   server.handleClient();
 }
 
@@ -1304,9 +1326,52 @@ void WebServerManager::handleRequest() {
   if (uri == "/setpwm")  { set_pwm();  sendOk(server); return; }
   if (uri == "/setpin")  { set_pin();  sendOk(server); return; }
 
-  // HTML direkt aus Flash senden – 0 Bytes RAM, sofortiger TTFB
+  // v7.46: Anfragen an fremde Adressen (Hintergrund-Dienste des Geraets,
+  // ueber den DNS-Server hierher geleitet, oder ein eingetippter Name)
+  // bekommen nur eine kurze Weiterleitung auf die IP statt der ganzen Seite.
+  String host = server.hostHeader();
+  int colon = host.indexOf(':');
+  if (colon >= 0) host = host.substring(0, colon);
+  String ip = WiFi.softAPIP().toString();
+  if (host.length() && host != ip) {
+    server.sendHeader("Location", "http://" + ip + "/");
+    server.send(302, "text/plain", "");
+    return;
+  }
+
+  // HTML direkt aus Flash senden – 0 Bytes RAM. v7.46: mit Zeitlimit, siehe
+  // sendWithBudget()
+  server.setContentLength(RCSOUND_HTML_GZ_LEN);
   server.sendHeader("Content-Encoding", "gzip");
-  server.send_P(200, "text/html", (const char*)RCSOUND_HTML_GZ, RCSOUND_HTML_GZ_LEN);
+  server.send(200, "text/html", "");
+  sendWithBudget(RCSOUND_HTML_GZ, RCSOUND_HTML_GZ_LEN, 3000);
+}
+
+// v7.46: Daten ohne Warten auf den Socket schreiben, hoechstens budgetMs lang.
+// Der Webserver des Arduino-Cores wartet bei einem Geraet, das gerade aus dem
+// WLAN gefallen ist, bis zu 10 s je Schreibvorgang (im Log 17,8 s am Stueck,
+// Fehler "errno 11"). In der Zeit stand die ganze Hauptschleife. Hier wird
+// die Verbindung nach budgetMs geschlossen, das Geraet laedt danach neu.
+void WebServerManager::sendWithBudget(const uint8_t* data, size_t len, uint32_t budgetMs) {
+  NetworkClient client = server.client();
+  int fd = client.fd();
+  if (fd < 0) return;
+  uint32_t start = millis();
+  size_t off = 0;
+  while (off < len) {
+    size_t n = len - off;
+    if (n > 1436) n = 1436;
+    int r = send(fd, data + off, n, MSG_DONTWAIT);
+    if (r > 0) { off += (size_t)r; continue; }
+    if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK) break;
+    if (millis() - start >= budgetMs) break;
+    delay(2);
+  }
+  if (off < len) {
+    Serial.printf("Web: Seite abgebrochen nach %lu ms (%u von %u Bytes), Geraet nicht erreichbar\n",
+                  (unsigned long)(millis() - start), (unsigned)off, (unsigned)len);
+    client.stop();
+  }
 }
 
 // ── HTML-Seitenaufbau ────────────────────────────────────────────────────
