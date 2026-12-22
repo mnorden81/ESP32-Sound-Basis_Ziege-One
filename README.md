@@ -76,6 +76,8 @@ Getestet auf gängigen ESP32-DevKit-Boards (PlatformIO-Board `esp32dev`), mit SD
 
 S.Port-Verdrahtung an Port B: `GPIO33 →|1N4148|→ S.Port-Signal ← GPIO32`, dazu **notwendig** ein Widerstand 10 kΩ von S.Port-Signal nach GND. Der Ring der Diode zeigt zum S.Port-Stecker (weg vom ESP32).
 
+**Anleitung S.Port-Kabel (LiPo-Sensor FLVSS):** Pinbild, Kabel mit Diode 1N4148 und 10 kΩ nach GND, Einstellung in Lua und WebUI: [Anleitung öffnen](https://raw.githack.com/mnorden81/ESP32-Sound-Basis_Ziege-One/main/docs/sport-kabel.html) (Datei [`docs/sport-kabel.html`](docs/sport-kabel.html)).
+
 ### Anschlüsse auf der Platine „ESP32 RC-Sound“ (Der RC-Modellbauer)
 
 Die Stiftleiste unten auf der Platine hat je Spalte −, + und Signal. Beschriftet ist sie mit **1, 1, 2, 3, 4, 5, 6, Setup**. So hängen die Spalten an den GPIOs (Firmware-Einstellung „Hardware“ = **V3**): Gilt für die abgebildete Platine; bei einer anderen Platinenversion des Herstellers vorher Beschriftung und Durchgang prüfen.
