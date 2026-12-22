@@ -18,6 +18,9 @@
 extern FunkLink funk;
 extern uint8_t FunkMode_boot;
 #include <new>
+#include <lwip/sockets.h>       // v7.46: Seite mit Zeitlimit senden
+#include <esp_netif.h>          // v7.46: DHCP ohne Router, siehe apDhcpOhneRouter()
+#include <dhcpserver/dhcpserver.h>
 
 // Zugriff auf die CRSF-Instanz aus dem Hauptsketch (fuer Diagnose-Zaehler)
 extern CRSF crsf;
@@ -128,6 +131,25 @@ void WebServerManager::begin(const char* apSsid, const char* apPassword) {
   // Routen muessen trotzdem hier, in begin(), einmalig registriert bleiben.
 }
 
+// v7.46: Der DHCP-Server des Moduls nennt dem Geraet keinen Router (Gateway)
+// und keinen DNS-Server mehr. Sonst traegt Windows 10/11 das Modul als Weg
+// ins Internet ein, prueft darueber die Internetverbindung und trennt nach
+// 1-2 Minuten (bekannter Fall, Microsoft Q&A / esp32.com). Die Seite unter
+// der Modul-IP bleibt direkt erreichbar (gleiches Netz, kein Router noetig).
+static void apDhcpOhneRouter() {
+  esp_netif_t* nif = esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
+  if (!nif) { Serial.println("WLAN: DHCP-Einstellung nicht moeglich (kein AP)"); return; }
+  esp_netif_dhcps_stop(nif);
+  dhcps_offer_t aus = 0;
+  esp_err_t e1 = esp_netif_dhcps_option(nif, ESP_NETIF_OP_SET, ESP_NETIF_ROUTER_SOLICITATION_ADDRESS, &aus, sizeof(aus));
+  esp_err_t e2 = esp_netif_dhcps_option(nif, ESP_NETIF_OP_SET, ESP_NETIF_DOMAIN_NAME_SERVER, &aus, sizeof(aus));
+  esp_err_t e3 = esp_netif_dhcps_start(nif);
+  if (e1 == ESP_OK && e2 == ESP_OK && (e3 == ESP_OK || e3 == ESP_ERR_ESP_NETIF_DHCP_ALREADY_STARTED))
+    Serial.println("WLAN: DHCP ohne Router/DNS (Geraet bleibt verbunden)");
+  else
+    Serial.printf("WLAN: DHCP-Einstellung Fehler %d/%d/%d\n", (int)e1, (int)e2, (int)e3);
+}
+
 // ── AP tatsaechlich aktivieren (WiFi-Funk + Webserver-Socket) ────────────
 // Aufrufbar sowohl beim Booten als auch zur Laufzeit: manuell (Web-Button/
 // Lua "WLAN jetzt") oder automatisch bei RC-Signalverlust (siehe
@@ -150,6 +172,7 @@ void WebServerManager::enableAP() {
   if (!apIP.fromString(config.WiFi_IP)) apIP.fromString("192.168.1.1");
   gw = apIP;
   WiFi.softAPConfig(apIP, gw, subnet);
+  apDhcpOhneRouter();
   server.begin();
   apActive = true;
   Serial.print("AP gestartet, IP: ");
@@ -1304,9 +1327,39 @@ void WebServerManager::handleRequest() {
   if (uri == "/setpwm")  { set_pwm();  sendOk(server); return; }
   if (uri == "/setpin")  { set_pin();  sendOk(server); return; }
 
-  // HTML direkt aus Flash senden – 0 Bytes RAM, sofortiger TTFB
+  // HTML direkt aus Flash senden – 0 Bytes RAM. v7.46: mit Zeitlimit, siehe
+  // sendWithBudget()
+  server.setContentLength(RCSOUND_HTML_GZ_LEN);
   server.sendHeader("Content-Encoding", "gzip");
-  server.send_P(200, "text/html", (const char*)RCSOUND_HTML_GZ, RCSOUND_HTML_GZ_LEN);
+  server.send(200, "text/html", "");
+  sendWithBudget(RCSOUND_HTML_GZ, RCSOUND_HTML_GZ_LEN, 3000);
+}
+
+// v7.46: Daten ohne Warten auf den Socket schreiben, hoechstens budgetMs lang.
+// Der Webserver des Arduino-Cores wartet bei einem Geraet, das gerade aus dem
+// WLAN gefallen ist, bis zu 10 s je Schreibvorgang (im Log 17,8 s am Stueck,
+// Fehler "errno 11"). In der Zeit stand die ganze Hauptschleife. Hier wird
+// die Verbindung nach budgetMs geschlossen, das Geraet laedt danach neu.
+void WebServerManager::sendWithBudget(const uint8_t* data, size_t len, uint32_t budgetMs) {
+  NetworkClient client = server.client();
+  int fd = client.fd();
+  if (fd < 0) return;
+  uint32_t start = millis();
+  size_t off = 0;
+  while (off < len) {
+    size_t n = len - off;
+    if (n > 1436) n = 1436;
+    int r = send(fd, data + off, n, MSG_DONTWAIT);
+    if (r > 0) { off += (size_t)r; continue; }
+    if (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK) break;
+    if (millis() - start >= budgetMs) break;
+    delay(2);
+  }
+  if (off < len) {
+    Serial.printf("Web: Seite abgebrochen nach %lu ms (%u von %u Bytes), Geraet nicht erreichbar\n",
+                  (unsigned long)(millis() - start), (unsigned)off, (unsigned)len);
+    client.stop();
+  }
 }
 
 // ── HTML-Seitenaufbau ────────────────────────────────────────────────────
