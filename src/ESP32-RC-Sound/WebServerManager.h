@@ -27,7 +27,6 @@ public:
   // Brownout-Reset/Reset-Loop entsteht (in der Praxis bestaetigt).
   static bool sdActivityCooldownActive();
   static void Webpage();
-  static void sendWithBudget(const uint8_t* data, size_t len, uint32_t budgetMs);   // v7.46
 
 private:
   static WebServer     server;

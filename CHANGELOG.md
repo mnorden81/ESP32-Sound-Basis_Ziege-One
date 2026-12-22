@@ -2,11 +2,14 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.47 (RC_Common 1.10.2)
+- Der WLAN-Fix aus v7.46 (DHCP ohne Router, Seite mit Zeitlimit) liegt jetzt in RC_Common (`wifi_ap.h`) und gilt damit für alle Module. Verhalten wie v7.46.
+
 ## v7.46
 - **Kein langer Hänger mehr, wenn ein Gerät aus dem WLAN fällt:** Die Hauptseite wird mit Zeitlimit (3 s) gesendet. Bisher wartete der Webserver bis zu 17 s auf ein verschwundenes Gerät (`errno 11` im Log), in der Zeit stand das ganze Modul.
 - **WLAN bleibt am Windows-Laptop verbunden:** Das Modul meldet sich beim Verbinden nicht mehr als Router (DHCP ohne Gateway und DNS). Vorher trug Windows 10/11 das Modul als Weg ins Internet ein und trennte nach einigen Minuten, erst Neuverbinden half. Die Seite unter der Modul-IP geht weiter direkt.
 - Gefunden mit einer Diagnose-Version (Speicher, Schleifendauer, WLAN-Clients alle 10 s). Speicher, S.Port und Funk waren unauffällig.
-- Noch nicht auf Hardware getestet.
+- **Auf Hardware getestet (22.12.2026):** WLAN am Windows-Laptop stabil, kein `errno 11` mehr.
 
 ## v7.45 (RC_Common 1.10.1)
 - **Aufgeräumt (RC_Common 1.10.1), keine neue Funktion:** In der CRSF-Bibliothek rund 300 Zeilen ungenutzter Code und auskommentierte Debug-Ausgaben entfernt. Die S.Port-Datei heißt jetzt `sport_bus` statt `sport_lipo`, weil sie seit 1.9.0 den ganzen Bus abfragt.
