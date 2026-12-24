@@ -199,14 +199,16 @@ static inline bool hardwareConfigRestartPending() {
 
 
 // v7.25: RC-System 4-6 sind CRSF (5/6 zusaetzlich mit Funk), wie Multiswitch v5.04
-static inline bool rcIsCrsf(int rc) { return rc >= 4 && rc <= 6; }
-// Funk-Betrieb aus dem RC-System: 0 = Kabel, 1 = Zentrale, 2 = Teilnehmer
-static inline uint8_t funkModeFromRc(int rc) { return rc == 5 ? 1 : rc == 6 ? 2 : 0; }
+// v7.48: 7 = CRSF aus WM-Master (Teilnehmer am ESP-NOW-Master von Wilhelm Meier)
+static inline bool rcIsCrsf(int rc) { return rc >= 4 && rc <= 7; }
+// Funk-Betrieb aus dem RC-System: 0 = Kabel, 1 = Zentrale, 2 = Teilnehmer, 3 = WM-Master
+static inline uint8_t funkModeFromRc(int rc) { return rc == 5 ? 1 : rc == 6 ? 2 : rc == 7 ? 3 : 0; }
 // Neues RC-System, wenn der Funk-Betrieb umgestellt wird. Funk gibt es nur
 // mit CRSF; "Kabel" laesst ein SBUS-System unveraendert.
 static inline int rcFromFunkMode(int rc, uint8_t mode) {
     if (mode == 1) return 5;
     if (mode == 2) return 6;
+    if (mode == 3) return 7;
     return rcIsCrsf(rc) ? 4 : rc;
 }
 

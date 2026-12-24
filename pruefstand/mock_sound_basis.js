@@ -7,7 +7,7 @@ PST.register('mock_sound_basis', function (variant, ctx) {
   var M = PST.autoMock(ctx, { alias: { wifi_always_on: 'always_on', wifi_auto_enable: 'auto_enable', wifi_auto_timeout: 'auto_timeout' } });
   var C = M.get('/api/config'), St = C.settings;
   var HW = { v1: 0, v2: 1, v3: 2 }[variant] || 0;
-  var RC_NAMES = ['FrSky', 'FlySky', 'ELRS SBUS', 'Hott', 'ELRS CRSF', 'CRSF + Funk', 'CRSF aus Funk'];
+  var RC_NAMES = ['FrSky', 'FlySky', 'ELRS SBUS', 'Hott', 'ELRS CRSF', 'CRSF + Funk', 'CRSF aus Funk', 'CRSF aus WM'];
   C.version = ctx.variant.version;
   St.hw_config = St.hw_config_pending = HW;
   var boot = { hw: HW, rc: St.rc_system, portb: St.portb_role };
@@ -15,14 +15,15 @@ PST.register('mock_sound_basis', function (variant, ctx) {
   var snd = PST.soundCore({ C: C, store: 'SD-Karte', total: 7948206080, version: C.version,
     pins: function () { return boot.hw < 2; }, sport: function () { return boot.portb === 2; }, sportSel: function () { return St.portb_role === 2; } });
   // wie funkModeFromRc()/rcFromFunkMode() in config.h
-  function funkMode(rc) { return rc === 5 ? 1 : rc === 6 ? 2 : 0; }
-  function rcFromFunk(rc, m) { return m === 1 ? 5 : m === 2 ? 6 : (rc >= 4 && rc <= 6 ? 4 : rc); }
+  function funkMode(rc) { return rc === 5 ? 1 : rc === 6 ? 2 : rc === 7 ? 3 : 0; }
+  function rcFromFunk(rc, m) { return m === 1 ? 5 : m === 2 ? 6 : m === 3 ? 7 : (rc >= 4 && rc <= 7 ? 4 : rc); }
   // v7.32: Rolle Leck (5) an Port B (GPIO32/33, ADC), aktiv erst nach Neustart
   var leak = PST.leak({ cfg: St, selected: function () { return St.portb_role === 5; },
     active: function () { return boot.portb === 5; }, adc: function () { return true; } });
   var common = PST.common({
     name: function () { return C.wifi.device; }, addr: function () { return St.modul_adr; },
-    funkRole: function () { return boot.rc === 5 ? 'Zentrale' : (boot.rc === 6 ? 'Teilnehmer' : null); },
+    funkRole: function () { return boot.rc === 5 ? 'Zentrale' : (boot.rc === 6 ? 'Teilnehmer' : (boot.rc === 7 ? 'WM-Teilnehmer' : null)); },
+    funkUid: function () { return C.funk.uid || ''; },   // v7.48 WM-Master
     funkCfg: function () { return { id: C.funk.id, ch: C.funk.ch, pwr: C.funk.pwr, rate: C.funk.rate, back: !!C.funk.back }; },
     backupData: function () { return C; }
   });
@@ -65,9 +66,15 @@ PST.register('mock_sound_basis', function (variant, ctx) {
       // Feldnamen wie handleApiConfigPost(): flach, Funk als funk_*
       var d = PST.parseBody(b), rest = {};
       if (d.leak_test != null) { leak.test(+d.leak_test); delete d.leak_test; }   // v7.32
+      if (d.funk_phrase) {   // v7.48: im Modul MD5 wie ELRS; hier nur fuer das Beispiel
+        var h = 0; for (var i = 0; i < d.funk_phrase.length; i++) h = (h * 31 + d.funk_phrase.charCodeAt(i)) >>> 0;
+        C.funk.uid = d.funk_phrase === 'Meine Bindphrase' ? '8f:34:b8:30:45:7a'
+          : [h >>> 24, (h >>> 16) & 255, (h >>> 8) & 255, h & 255, 0x45, 0x7a].map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(':');
+        delete d.funk_phrase;
+      }
       Object.keys(d).forEach(function (k) {
         var f = /^funk_(.*)$/.exec(k);
-        if (k === 'funk_mode') St.rc_system = rcFromFunk(St.rc_system, Math.min(2, +d[k]));
+        if (k === 'funk_mode') St.rc_system = rcFromFunk(St.rc_system, Math.min(3, +d[k]));
         else if (f) C.funk[f[1]] = +d[k];
         else rest[k] = d[k];
       });
@@ -118,14 +125,14 @@ PST.register('mock_sound_basis', function (variant, ctx) {
       luaShowVersion: function (it, v) { v.text = ctx.variant.version + ' ' + hwText(boot.hw); },
       luaShowHardware: function (it, v) { if (St.hw_config_pending !== boot.hw) { v.name = 'Hardware (aktiv)'; v.text = hwText(boot.hw) + ' (Neustart noetig!)'; } else v.text = hwText(boot.hw); },
       luaShowDeviceName: function (it, v) { v.text = C.wifi.device + ' (Web aendern)'; },
-      luaShowSettingsFolder: function (it, v) { v.name = 'Einstellungen (' + RC_NAMES[Math.min(St.rc_system, 6)] + ')'; },
-      luaShowRcSystem: function (it, v) { v.text = RC_NAMES[Math.min(St.rc_system, 6)] + ' (Web aendern)'; },
+      luaShowSettingsFolder: function (it, v) { v.name = 'Einstellungen (' + RC_NAMES[Math.min(St.rc_system, 7)] + ')'; },
+      luaShowRcSystem: function (it, v) { v.text = RC_NAMES[Math.min(St.rc_system, 7)] + ' (Web aendern)'; },
       luaHideSbusOnly: function (it, v) { if (boot.rc >= 4) v.hidden = true; },
       luaViewPwmScale: function (it, v) { if (St.hw_config_pending >= 2) v.hidden = true; },
       luaViewPortBBaud: function (it, v) { if (!St.portb_role) v.hidden = true; }
     }
   }, PST.funkLua(funkCfg, function () { return funkMode(St.rc_system); },
-    function (v) { St.rc_system = rcFromFunk(St.rc_system, Math.min(v, 2)); C.funk.mode = funkMode(St.rc_system); }));
+    function (v) { St.rc_system = rcFromFunk(St.rc_system, Math.min(v, 3)); C.funk.mode = funkMode(St.rc_system); }));
   // Ordner Funk: Rate/Rueckkanal haengen am RC-System (5 = Zentrale, 6 = Teilnehmer)
   lua.views.luaViewFunkSet = function (it, v) { if (!funkMode(St.rc_system)) v.hidden = true; };
   lua.views.luaViewFunkRate = function (it, v) { if (St.rc_system !== 5) v.hidden = true; };
@@ -135,7 +142,7 @@ PST.register('mock_sound_basis', function (variant, ctx) {
     deviceName: function () { return C.wifi.device; },
     reboot: function () { boot.hw = St.hw_config_pending; boot.rc = St.rc_system; boot.portb = St.portb_role; },
     hw: function () {
-      return [['Platine', hwText(boot.hw)], ['RC-System (Start)', RC_NAMES[Math.min(boot.rc, 6)]], ['PWM-/Pin-Eingänge', boot.hw < 2 ? 'ja' : 'nein (V3)'],
+      return [['Platine', hwText(boot.hw)], ['RC-System (Start)', RC_NAMES[Math.min(boot.rc, 7)]], ['PWM-/Pin-Eingänge', boot.hw < 2 ? 'ja' : 'nein (V3)'],
         ['Sound-Speicher', 'SD-Karte'], ['Port C', boot.hw < 2 ? '–' : 'GPS']];
     }
   };

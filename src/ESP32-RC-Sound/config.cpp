@@ -218,7 +218,7 @@ void loadConfig() {
     config.throttle_dead_band     = p.getInt("thrdb",10);
     config.Einkanal_Channel       = p.getInt("ekch", 999);
     config.Einkanal_mode          = p.getInt("ekmo", 0);
-    config.Einkanal_RC_System     = constrain(p.getInt("ekrc", 0), 0, 6);
+    config.Einkanal_RC_System     = constrain(p.getInt("ekrc", 0), 0, 7);   // v7.48: 7 = WM-Master
     funkConfigLoad(p, config.Funk);   // v7.25
     for (int i = 0; i < RCSOUND_NUM_GROUPS; i++) {
         snprintf(key,sizeof(key),"gadr%d",i);
