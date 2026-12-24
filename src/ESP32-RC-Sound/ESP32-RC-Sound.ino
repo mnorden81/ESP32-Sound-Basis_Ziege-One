@@ -115,7 +115,7 @@
 #include "sound_map.h"
 #include <new>
 
-uint16_t Version = 747;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 748;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -554,15 +554,15 @@ static void luaShowMotorFolder(uint8_t, LuaView& v, char* buf) {
     v.name = buf;
 }
 static const char* const RC_SYS_NAMES[] = {"FrSky", "FlySky", "ELRS SBUS", "Hott", "ELRS CRSF",
-                                           "CRSF + Funk", "CRSF aus Funk"};   // v7.25: 5/6
+                                           "CRSF + Funk", "CRSF aus Funk", "CRSF aus WM"};   // v7.25: 5/6, v7.48: 7
 static void luaShowSettingsFolder(uint8_t, LuaView& v, char* buf) {
-    snprintf(buf, LUA_VIEW_BUF, "Einstellungen (%s)", RC_SYS_NAMES[constrain(config.Einkanal_RC_System, 0, 6)]);
+    snprintf(buf, LUA_VIEW_BUF, "Einstellungen (%s)", RC_SYS_NAMES[constrain(config.Einkanal_RC_System, 0, 7)]);
     v.name = buf;
 }
 // v7.23: RC-System im Lua nur Anzeige. Umstellen auf SBUS per Lua haette das
 // Lua selbst abgeschaltet (Lua gibt es nur bei CRSF), jetzt nur in der Web-UI.
 static void luaShowRcSystem(uint8_t, LuaView& v, char* buf) {
-    snprintf(buf, LUA_VIEW_BUF, "%s (Web aendern)", RC_SYS_NAMES[constrain(config.Einkanal_RC_System, 0, 6)]);
+    snprintf(buf, LUA_VIEW_BUF, "%s (Web aendern)", RC_SYS_NAMES[constrain(config.Einkanal_RC_System, 0, 7)]);
     v.text = buf;
 }
 // v7.23: Felder ohne Wirkung ausblenden (CRSF hidden, Feld-IDs bleiben).
@@ -685,7 +685,7 @@ static void    luaSetSelTest(uint8_t, uint8_t v)    { luaSetTest(luaSndSel, v); 
 // "Betrieb" stellt das RC-System auf 4 (Kabel), 5 (Zentrale) oder 6
 // (Teilnehmer). Das Lua gibt es nur mit CRSF, darum ist 4 der Kabel-Wert.
 static uint8_t luaGetFunkMode(uint8_t)            { return funkModeFromRc(config.Einkanal_RC_System); }
-static void    luaSetFunkMode(uint8_t, uint8_t v) { config.Einkanal_RC_System = rcFromFunkMode(config.Einkanal_RC_System, v > 2 ? 2 : v); markDirty(); }
+static void    luaSetFunkMode(uint8_t, uint8_t v) { config.Einkanal_RC_System = rcFromFunkMode(config.Einkanal_RC_System, v > 3 ? 3 : v); markDirty(); }   // v7.48: 3 = WM-Master
 static uint8_t luaGetFunk(uint8_t i) {
     switch (i) {
         case 0: return config.Funk.id;
@@ -714,9 +714,25 @@ static void luaShowFunkFolder(uint8_t, LuaView& v, char* buf) {
 }
 static void luaViewFunkSet(uint8_t, LuaView& v, char*)  { if (funkModeFromRc(config.Einkanal_RC_System) == 0) v.hidden = true; }
 static void luaViewFunkRate(uint8_t, LuaView& v, char*) { if (config.Einkanal_RC_System != 5) v.hidden = true; }
-static void luaViewFunkBack(uint8_t, LuaView& v, char*) { if (config.Einkanal_RC_System != 6) v.hidden = true; }
+// v7.48: beim WM-Master gilt die Bindephrase statt der Kennung, der Kanal ist nur der Startkanal der Suche
+static void luaViewFunkId(uint8_t, LuaView& v, char*) { uint8_t m = funkModeFromRc(config.Einkanal_RC_System); if (m == 0 || m == 3) v.hidden = true; }
+static void luaViewFunkCh(uint8_t, LuaView& v, char*) {
+    uint8_t m = funkModeFromRc(config.Einkanal_RC_System);
+    if (m == 0) v.hidden = true;
+    else if (m == 3) v.name = "Startkanal (Neustart)";
+}
+static void luaViewFunkBack(uint8_t, LuaView& v, char*) { if (config.Einkanal_RC_System != 6 && config.Einkanal_RC_System != 7) v.hidden = true; }
 static void luaViewFunkInfo(uint8_t, LuaView& v, char* buf) {
+    if (FunkMode_boot == 3 && !config.Funk.uidSet) { v.text = "Bindephrase fehlt (WebUI)"; return; }
     if (!funk.active()) { v.text = "Funk aus"; return; }
+    if (funk.role() == FUNK_WM) {   // v7.48
+        if (!funk.wmMasterFound()) { snprintf(buf, LUA_VIEW_BUF, "suche Master, K%u", (unsigned)funk.channel()); v.text = buf; return; }
+        if (funk.wmSlot() == WM_NO_SLOT) { v.text = "melde an..."; return; }
+        snprintf(buf, LUA_VIEW_BUF, "Platz %u K%u %s", (unsigned)funk.wmSlot() + 1, (unsigned)funk.channel(),
+                 funk.wmChannelsValid() ? "ok" : "ELRS weg");
+        v.text = buf;
+        return;
+    }
     if (funk.conflict()) { v.text = "2. Zentrale!"; return; }
     if (!funk.connected()) { v.text = "keine Gegenstelle"; return; }
     snprintf(buf, LUA_VIEW_BUF, "%u Gegenst. %.1f%% %ddBm",
@@ -961,9 +977,9 @@ static void buildLuaMenu() {
     // v7.25: Funk (ESP-NOW), wie Multiswitch v5.04
     const uint8_t F = FUNK_FI;
     m.folder(F, 0, "Funk")->view = luaShowFunkFolder;
-    m.select(F + 1, F, "Betrieb (Neustart)", "Kabel;Kabel + Funk (Zentrale);Funk (Teilnehmer)", luaGetFunkMode, luaSetFunkMode);
-    m.u8(F + 2, F, "Kennung (Neustart)", 1, 255, "", luaGetFunk, luaSetFunk, 0)->view = luaViewFunkSet;
-    m.u8(F + 3, F, "Kanal (Neustart)", 1, 13, "", luaGetFunk, luaSetFunk, 1)->view = luaViewFunkSet;
+    m.select(F + 1, F, "Betrieb (Neustart)", "Kabel;Kabel + Funk (Zentrale);Funk (Teilnehmer);Funk (WM-Master)", luaGetFunkMode, luaSetFunkMode);
+    m.u8(F + 2, F, "Kennung (Neustart)", 1, 255, "", luaGetFunk, luaSetFunk, 0)->view = luaViewFunkId;
+    m.u8(F + 3, F, "Kanal (Neustart)", 1, 13, "", luaGetFunk, luaSetFunk, 1)->view = luaViewFunkCh;
     m.select(F + 4, F, "Leistung (Neustart)", FUNK_PWR_OPTIONS, luaGetFunk, luaSetFunk, 2)->view = luaViewFunkSet;
     m.select(F + 5, F, "Kanaele alle (Neustart)", FUNK_RATE_OPTIONS, luaGetFunk, luaSetFunk, 3)->view = luaViewFunkRate;
     m.select(F + 6, F, "Rueckkanal (Neustart)", "Aus;An", luaGetFunk, luaSetFunk, 4)->view = luaViewFunkBack;
@@ -1021,9 +1037,11 @@ void setup() {
     // CRSF oder SBUS starten. v7.25: Funk vor dem WLAN-Start, damit der
     // Access Point auf dem Funkkanal laeuft (ein Funkteil fuer beides).
     FunkMode_boot = funkModeFromRc(config.Einkanal_RC_System);
-    if (FunkMode_boot == 2) {
-        // Funk-Teilnehmer: CRSF nur aus dem Funk, Port A (GPIO16/17) bleibt frei
-        funk.begin(FUNK_TEILNEHMER, config.Funk, config.Device_Name, crsfAddrFromWM());
+    if (FunkMode_boot == 2 || FunkMode_boot == 3) {
+        // Funk-Teilnehmer: CRSF nur aus dem Funk, Port A (GPIO16/17) bleibt frei.
+        // v7.48: 3 = Teilnehmer am ESP-NOW-Master von Wilhelm Meier (Bindephrase im WebUI)
+        if (!funk.begin(FunkMode_boot == 3 ? FUNK_WM : FUNK_TEILNEHMER, config.Funk, config.Device_Name, crsfAddrFromWM()))
+            Serial.println("Funk nicht gestartet (WM-Master: Bindephrase im WebUI eintragen)");
         crsf.attach_stream(&funk);
         crsf.setDeviceAddress(crsfAddrFromWM());
         Serial.printf("CRSF aus Funk (Teilnehmer)  Geraeteadresse 0x%02X\n", crsfAddrFromWM());
