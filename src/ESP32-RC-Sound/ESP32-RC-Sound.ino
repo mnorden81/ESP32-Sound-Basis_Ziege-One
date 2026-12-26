@@ -115,7 +115,7 @@
 #include "sound_map.h"
 #include <new>
 
-uint16_t Version = 748;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 749;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -715,7 +715,11 @@ static void luaShowFunkFolder(uint8_t, LuaView& v, char* buf) {
 static void luaViewFunkSet(uint8_t, LuaView& v, char*)  { if (funkModeFromRc(config.Einkanal_RC_System) == 0) v.hidden = true; }
 static void luaViewFunkRate(uint8_t, LuaView& v, char*) { if (config.Einkanal_RC_System != 5) v.hidden = true; }
 // v7.48: beim WM-Master gilt die Bindephrase statt der Kennung, der Kanal ist nur der Startkanal der Suche
-static void luaViewFunkId(uint8_t, LuaView& v, char*) { uint8_t m = funkModeFromRc(config.Einkanal_RC_System); if (m == 0 || m == 3) v.hidden = true; }
+static void luaViewFunkId(uint8_t, LuaView& v, char*) {
+    uint8_t m = funkModeFromRc(config.Einkanal_RC_System);
+    if (m == 0 || m == 3) v.hidden = true;
+    else if (config.Funk.uidSet) v.name = "Kennung (Phrase gilt)";   // v7.49: Bindephrase statt Kennung
+}
 static void luaViewFunkCh(uint8_t, LuaView& v, char*) {
     uint8_t m = funkModeFromRc(config.Einkanal_RC_System);
     if (m == 0) v.hidden = true;
