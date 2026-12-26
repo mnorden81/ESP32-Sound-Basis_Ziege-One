@@ -1102,7 +1102,14 @@ void setup() {
     // CRSF oder SBUS starten. v7.25: Funk vor dem WLAN-Start, damit der
     // Access Point auf dem Funkkanal laeuft (ein Funkteil fuer beides).
     FunkMode_boot = funkModeFromRc(config.Einkanal_RC_System);
-    if (FunkMode_boot == 2 || FunkMode_boot == 3) {
+    // v7.52c: WM-Master ohne Bindephrase -> Funk gar nicht starten (spart ~47 KB
+    // fuer WLAN-Client + ESP-NOW) und CRSF ueber das Kabel nehmen, damit Lua und
+    // WebUI erreichbar bleiben. FunkMode_boot bleibt 3, damit Lua/WebUI den
+    // Hinweis "Bindephrase fehlt" zeigen.
+    const bool wmOhnePhrase = (FunkMode_boot == 3 && !config.Funk.uidSet);
+    if (wmOhnePhrase)
+        Serial.println("WM-Master ohne Bindephrase: Funk aus, CRSF ueber Kabel (Bindephrase im WebUI eintragen)");
+    if (FunkMode_boot == 2 || (FunkMode_boot == 3 && !wmOhnePhrase)) {
         // Funk-Teilnehmer: CRSF nur aus dem Funk, Port A (GPIO16/17) bleibt frei.
         // v7.48: 3 = Teilnehmer am ESP-NOW-Master von Wilhelm Meier (Bindephrase im WebUI)
         if (!funk.begin(FunkMode_boot == 3 ? FUNK_WM : FUNK_TEILNEHMER, config.Funk, config.Device_Name, crsfAddrFromWM()))
