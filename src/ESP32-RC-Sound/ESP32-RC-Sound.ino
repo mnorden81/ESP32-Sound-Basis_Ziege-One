@@ -116,7 +116,7 @@
 #include <new>
 #include <esp_heap_caps.h>   // v7.52: heap_caps_get_largest_free_block()
 
-uint16_t Version = 752;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 753;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -734,7 +734,7 @@ static void luaViewFunkRate(uint8_t, LuaView& v, char*) { if (config.Einkanal_RC
 static void luaViewFunkId(uint8_t, LuaView& v, char*) {
     uint8_t m = funkModeFromRc(config.Einkanal_RC_System);
     if (m == 0 || m == 3) v.hidden = true;
-    else if (config.Funk.uidSet) v.name = "Kennung (Phrase gilt)";   // v7.49: Bindephrase statt Kennung
+    else if (config.Funk.ownUidSet) v.name = "Kennung (Phrase gilt)";   // v7.49: Bindephrase statt Kennung
 }
 static void luaViewFunkCh(uint8_t, LuaView& v, char*) {
     uint8_t m = funkModeFromRc(config.Einkanal_RC_System);

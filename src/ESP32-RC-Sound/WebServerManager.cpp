@@ -367,10 +367,10 @@ void WebServerManager::handleApiConfigPost() {
   { char ph[104];   // v7.48: Bindephrase -> UID (wie ELRS), die Phrase selbst wird nicht gespeichert
     if (jsonGetStr(body, "funk_phrase", ph, sizeof(ph)) && ph[0]) {
       uint8_t u[6]; wmUidFromPhrase(ph, u);
-      memcpy(config.Funk.uid, u, 6); config.Funk.uidSet = true; changed = true;
+      funkSetPhraseUid(config.Funk, funkModeFromRc(config.Einkanal_RC_System) == 3, u); changed = true;   // RC_Common 1.12.2: WM getrennt
     } }
   if (jsonGetInt(body, "funk_phrase_clear", v) && v) {   // v7.49: Bindephrase loeschen -> wieder Kennung
-    memset(config.Funk.uid, 0, 6); config.Funk.uidSet = false; changed = true; }
+    funkSetPhraseUid(config.Funk, funkModeFromRc(config.Einkanal_RC_System) == 3, nullptr); changed = true; }
   funkConfigClamp(config.Funk);
 
   // S.Port Poll-IDs (Hex-String "A1" → uint8_t 0xA1)
@@ -499,7 +499,7 @@ String WebServerManager::buildConfigJson() {
   j += ",\"id\":" + String(config.Funk.id) + ",\"ch\":" + String(config.Funk.ch);
   j += ",\"pwr\":" + String(config.Funk.pwr) + ",\"rate\":" + String(config.Funk.rateMs);
   j += ",\"back\":" + String(config.Funk.back ? 1 : 0);
-  { char u[18]; funkUidText(config.Funk, u); j += ",\"uid\":\"" + String(u) + "\""; }   // v7.48
+  { char u[18]; funkUidText(config.Funk, u, funkModeFromRc(config.Einkanal_RC_System) == 3); j += ",\"uid\":\"" + String(u) + "\""; }   // v7.48
   j += "},";
   j += "\"version\":\"" + String(versionString) + "\"";
   j += "}";

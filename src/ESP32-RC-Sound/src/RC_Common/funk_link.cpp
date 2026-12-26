@@ -29,12 +29,13 @@ const char* funkRoleName(uint8_t role) {
     }
 }
 
-void funkUidText(const FunkConfig& c, char* out) {
-    if (!c.uidSet) { out[0] = 0; return; }
+void funkUidText(const FunkConfig& c, char* out, bool wm) {
+    if (!funkPhraseSet(c, wm)) { out[0] = 0; return; }
+    const uint8_t* uid = wm ? c.uid : c.ownUid;
     static const char hx[] = "0123456789abcdef";
     for (int i = 0; i < 6; i++) {
-        out[3 * i] = hx[c.uid[i] >> 4];
-        out[3 * i + 1] = hx[c.uid[i] & 15];
+        out[3 * i] = hx[uid[i] >> 4];
+        out[3 * i + 1] = hx[uid[i] & 15];
         out[3 * i + 2] = i < 5 ? ':' : 0;
     }
 }
@@ -59,6 +60,8 @@ void funkConfigLoad(Preferences& p, FunkConfig& c) {
     c.back   = p.getBool ("fkback", d.back);
     c.uidSet = p.getBytes("fkuid", c.uid, 6) == 6;   // 1.11.0
     if (!c.uidSet) memset(c.uid, 0, 6);
+    c.ownUidSet = p.getBytes("fkouid", c.ownUid, 6) == 6;   // 1.12.2: eigener Funk
+    if (!c.ownUidSet) memset(c.ownUid, 0, 6);
     funkConfigClamp(c);
 }
 void funkConfigSave(Preferences& p, const FunkConfig& c) {
@@ -69,6 +72,8 @@ void funkConfigSave(Preferences& p, const FunkConfig& c) {
     p.putBool ("fkback", c.back);
     if (c.uidSet) p.putBytes("fkuid", c.uid, 6);       // 1.11.0
     else if (p.isKey("fkuid")) p.remove("fkuid");
+    if (c.ownUidSet) p.putBytes("fkouid", c.ownUid, 6);  // 1.12.2
+    else if (p.isKey("fkouid")) p.remove("fkouid");
 }
 
 // ── Paketformat (gleich wie Funk-Bruecke v0.1.9, Version 1; seit 1.12.0
@@ -260,7 +265,7 @@ bool FunkLink::begin(uint8_t role, const FunkConfig& cfg, const char* name, uint
     role_ = role;
     startMs_ = lastSecMs_ = millis();
     Serial.printf("Funk: %s, %s %u, Kanal %u, %u dBm, MAC %02X:%02X:%02X:%02X:%02X:%02X\n",
-                  funkRoleName(role_), cfg_.uidSet ? "Bindephrase (Paket v2), Kennung ohne Wirkung" : "Kennung",
+                  funkRoleName(role_), cfg_.ownUidSet ? "Bindephrase (Paket v2), Kennung ohne Wirkung" : "Kennung",
                   cfg_.id, cfg_.ch, cfg_.pwr,
                   myMac_[0], myMac_[1], myMac_[2], myMac_[3], myMac_[4], myMac_[5]);
     return true;
