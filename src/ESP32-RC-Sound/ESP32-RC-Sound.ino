@@ -114,6 +114,7 @@
 #include "src/RC_Common/factory_reset.h" // v7.30: Werkseinstellung + Rueckhol-Kopie
 #include "sound_map.h"
 #include <new>
+#include <esp_heap_caps.h>   // v7.52: heap_caps_get_largest_free_block()
 
 uint16_t Version = 752;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
@@ -158,7 +159,22 @@ static UartPort portB = {"Port B", nullptr, 32, 33, UROLE_OFF, 0, UROLE_OFF, fal
 // Port C (GPS): SoftwareSerial, RX=GPIO27 (GPS-TX), TX=GPIO14 (GPS-RX)
 static SoftwareSerial gpsSoftSerial;
 // Port C: neue Baudrate fuer die GPS-Suche (RC_Common gps_speed, "Auto")
+// v7.52: begin() holt jedes Mal rund 2,6 KB am Stueck vom Heap (Empfangs-
+// puffer). Sucht die Autobaud-Suche ohne GPS endlos, und ist der Heap knapp
+// oder zerstueckelt (WLAN-Seite, SD, Sound-Puffer), warf new[] eine
+// Ausnahme -> abort() -> Neustart-Schleife. Jetzt nur umschalten, wenn ein
+// ausreichend grosser Block frei ist; sonst bleibt die alte Baudrate.
 static void gpsSoftSetBaud(uint32_t baud) {
+    static constexpr size_t GPS_SOFT_MIN_BLOCK = 8192;
+    if (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < GPS_SOFT_MIN_BLOCK) {
+        static uint32_t lastWarn = 0;
+        if (millis() - lastWarn > 10000) {
+            lastWarn = millis();
+            Serial.printf("[GPS] Baudwechsel ausgelassen: zu wenig Speicher (groesster Block %u)\n",
+                          (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+        }
+        return;
+    }
     gpsSoftSerial.end();
     gpsSoftSerial.begin(baud, SWSERIAL_8N1, 27, 14);
 }
@@ -1243,6 +1259,17 @@ void wifiFailsafeCheck() {
 // ======== Loop =======================================================
 void loop() {
     currentTime = millis();
+    // v7.52: Speicherstand alle 10 s im seriellen Log (Fehlersuche D1)
+    {
+        static uint32_t lastHeapLog = 0;
+        if (currentTime - lastHeapLog >= 10000) {
+            lastHeapLog = currentTime;
+            Serial.printf("[Speicher] frei %u, groesster Block %u, Minimum %u\n",
+                          (unsigned)ESP.getFreeHeap(),
+                          (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
+                          (unsigned)ESP.getMinFreeHeap());
+        }
+    }
     rcFactoryLoop();     // v7.30: Werkseinstellung/Rueckholen, startet danach neu
     checkFactoryButton(currentTime);
     if (WebServerManager::isApActive()) WebServerManager::Webpage();

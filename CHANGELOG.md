@@ -4,6 +4,8 @@ Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getre
 
 ## v7.52 (RC_Common 1.12.0)
 - **SD-Karte fiel sporadisch aus („Sound-Speicher nicht verfügbar“, alle Sounds „fehlt“).** Im Funk-Modus WM-Teilnehmer (seit v7.48) startete der Funk mit 20 dBm vor dem Einbinden der SD-Karte. Die Stromspitzen ließen die Karte am D1 Mini manchmal nicht anlaufen („f_mount failed (3)“), und es gab nur einen Versuch. Jetzt wird die SD-Karte ganz am Anfang eingebunden, vor Funk und WLAN, mit bis zu 3 Versuchen.
+- **Neustart-Schleife bei Port C = GPS behoben:** Die GPS-Baudratensuche holte bei jedem Wechsel rund 2,6 KB Speicher neu. War der Speicher knapp (offene Webseite, SD, Sound-Puffer), stürzte das Modul ab (abort in EspSoftwareSerial). Jetzt wird nur umgeschaltet, wenn genug Speicher frei ist.
+- Im seriellen Log steht alle 10 s der Speicherstand („[Speicher] frei …, größter Block …, Minimum …“).
 - Tipp: Ein Elko (z. B. 100 µF) direkt an der Versorgung des SD-Moduls stützt die Spannung zusätzlich.
 - Noch nicht auf Hardware getestet.
 
