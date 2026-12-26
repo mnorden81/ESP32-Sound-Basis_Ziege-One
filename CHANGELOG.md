@@ -2,6 +2,10 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.51 (RC_Common 1.12.0)
+- **Lua „Sound-Zuordnung“: Dateiliste wird gemerkt.** Bisher las das Modul für jedes Stück der Auswahlliste „Datei“ und beim Auswählen das SD-Verzeichnis neu. Scheiterte eines dieser Lesevorgänge (wenig Speicher bei WLAN, SD kurz belegt), war die Liste leer: am Sender erschien eine gemischte Liste, die Auswahl wurde ignoriert oder landete auf einer anderen Datei. Jetzt wird die Liste nur beim Öffnen des Menüs und beim Wechsel von „Platz“ gelesen, ein gescheitertes Lesen ersetzt die gemerkte Liste nie, und Anzeige und Schreiben rechnen mit derselben Liste. Weniger SD-Zugriffe und weniger Speicherbedarf, solange das Lua offen ist.
+- Noch nicht auf Hardware getestet.
+
 ## v7.50 (RC_Common 1.12.0)
 - **RC-System „Hott“ (SBUS) entfernt.** Bei Hott fehlte im Einkanal-Betrieb (Modi 1 bis 9) die Umrechnung des Kanalwerts, die Sounds schalteten dadurch falsch. Da niemand Hott nutzt und der genaue Hott-Wertebereich nicht bekannt ist, fällt die Auswahl weg. FrSky, FlySky und ELRS (SBUS) sowie ELRS (CRSF) bleiben.
 - War Hott gespeichert, startet das Modul mit FrSky (SBUS). Die Nummern der anderen RC-Systeme bleiben gleich.
