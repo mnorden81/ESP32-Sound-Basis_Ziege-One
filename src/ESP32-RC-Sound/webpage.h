@@ -317,7 +317,6 @@ select.miss{border-color:var(--red)}
       <option value="0">FrSky</option>
       <option value="1">FlySky</option>
       <option value="2">ELRS (SBUS)</option>
-      <option value="3">Hott</option>
       <option value="4">ELRS (CRSF)</option>
       <option value="5">CRSF + Funk senden (Zentrale)</option>
       <option value="6">CRSF aus Funk (Teilnehmer)</option>

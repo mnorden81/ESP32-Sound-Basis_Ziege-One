@@ -49,7 +49,7 @@ Auch der eigene Funk (Zentrale/Teilnehmer mit CRSF-Link) kann ab v7.49 statt der
 
 - **Motorsound** mit Start-/Loop-/Stopp-Zyklus, Gasrampe und einstellbarer Standgas-Verzögerung; die Loop-Tonhöhe folgt dem Gaskanal
 - **24 frei zuweisbare Zusatzsounds** (Hupe, Blinker, Licht, Sirene, Ladeklappe …), je Slot mit eigener Quelle, Lautstärke und Wiedergabemodus (Normal / Loop / Tippbetrieb)
-- **RC-Systeme:** FrSky, FlySky, ELRS (SBUS), Hott, ELRS (CRSF)
+- **RC-Systeme:** FrSky, FlySky, ELRS (SBUS), ELRS (CRSF)
 - **Klangqualität (ab v7.26):** Mischer repariert. Ein Kanal wurde bei jedem negativen Sample zerstört, der eingebaute „Kompressor“ hat alles über ca. −9 dB verzerrt (jetzt ein sauberer Begrenzer, der nur bei Übersteuerung eingreift), Volumen über 100 % kippt nicht mehr über, andere Abtastraten und die Motor-Drehzahl werden weich umgerechnet (lineare Interpolation, kein Phasensprung an der Puffergrenze), 8-Bit-WAV wird richtig gelesen. Nicht auf Hardware getestet.
 - **Funk (ab v7.25):** Module ohne Kabel per ESP-NOW verbinden, gleich wie Multiswitch und CRSF-Router. RC-System „CRSF + Funk senden (Zentrale)“ am Empfänger oder „CRSF aus Funk (Teilnehmer)“, dann bleibt Port A frei. Web-Tab „Funk“ mit Verbindungsanzeige
 - **Mehrfachadress-Erweiterung („MKan")** — 16 zusätzliche Einzelkanäle über zwei Gruppen, wahlweise per CRSF-Gruppenadresse oder per SBUS-Gruppenkanal
@@ -88,7 +88,7 @@ Getestet auf gängigen ESP32-DevKit-Boards (PlatformIO-Board `esp32dev`), mit SD
 ### Port-Modell (V3)
 
 - **Port A** — RC-Eingang, fest belegt (CRSF oder SBUS-Familie)
-- **Port B** — zweiter Hardware-UART, Rolle frei wählbar: Aus, S.Port-Master, CRSF (zweite Instanz), GPS (ab v7.20), Hott (Menü vorhanden, Treiber offen), Raw-UART oder Leck (Leckagesensor, ab v7.32, siehe [RC-Leckagesensor](https://github.com/mnorden81/RC-Leckagesensor)), je mit eigener Baudrate
+- **Port B** — zweiter Hardware-UART, Rolle frei wählbar: Aus, S.Port-Master, CRSF (zweite Instanz), GPS (ab v7.20), Raw-UART oder Leck (Leckagesensor, ab v7.32, siehe [RC-Leckagesensor](https://github.com/mnorden81/RC-Leckagesensor)), je mit eigener Baudrate
 - **Port C** — GPS für CRSF-Telemetrie, unabhängig zuschaltbar. Nur GPS möglich: Port C läuft per SoftwareSerial, weil der ESP32 keinen dritten freien Hardware-UART hat. Steht Port B auf GPS, bleibt Port C aus.
 
 > **Achtung:** Port C (GPS) und die SBUS-Familie belegen beide GPIO 27. Bei gleichzeitiger Aktivierung bleibt GPS deaktiviert und die Firmware meldet einen GPIO27-Konflikt. Für GPS das RC-System auf ELRS (CRSF) stellen.

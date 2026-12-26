@@ -219,6 +219,7 @@ void loadConfig() {
     config.Einkanal_Channel       = p.getInt("ekch", 999);
     config.Einkanal_mode          = p.getInt("ekmo", 0);
     config.Einkanal_RC_System     = constrain(p.getInt("ekrc", 0), 0, 7);   // v7.48: 7 = WM-Master
+    if (config.Einkanal_RC_System == 3) config.Einkanal_RC_System = 0;     // v7.50: HoTT entfernt -> FrSky
     funkConfigLoad(p, config.Funk);   // v7.25
     for (int i = 0; i < RCSOUND_NUM_GROUPS; i++) {
         snprintf(key,sizeof(key),"gadr%d",i);

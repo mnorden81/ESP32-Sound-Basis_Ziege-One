@@ -7,7 +7,7 @@ PST.register('mock_sound_basis', function (variant, ctx) {
   var M = PST.autoMock(ctx, { alias: { wifi_always_on: 'always_on', wifi_auto_enable: 'auto_enable', wifi_auto_timeout: 'auto_timeout' } });
   var C = M.get('/api/config'), St = C.settings;
   var HW = { v1: 0, v2: 1, v3: 2 }[variant] || 0;
-  var RC_NAMES = ['FrSky', 'FlySky', 'ELRS SBUS', 'Hott', 'ELRS CRSF', 'CRSF + Funk', 'CRSF aus Funk', 'CRSF aus WM'];
+  var RC_NAMES = ['FrSky', 'FlySky', 'ELRS SBUS', '(frei)', 'ELRS CRSF', 'CRSF + Funk', 'CRSF aus Funk', 'CRSF aus WM'];
   C.version = ctx.variant.version;
   St.hw_config = St.hw_config_pending = HW;
   var boot = { hw: HW, rc: St.rc_system, portb: St.portb_role };
