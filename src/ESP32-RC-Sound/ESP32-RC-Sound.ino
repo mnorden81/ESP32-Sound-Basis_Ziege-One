@@ -323,7 +323,7 @@ void attachPWM_ISR(uint8_t pinIdx) {
 
 // ── Vorwärtsdeklarationen ─────────────────────────────────────────────
 void ConfigQuellen(); void SDCardInit(); void LoadFiles();
-void AllocateSoundBuffers(); // reserviert die Sample-Puffer erst in setup() NACH dem WLAN-AP-Start, siehe dort und XT_I2S_Audio.h
+void AllocateSoundBuffers(); // Motor-Puffer + Vorrat fuer Sounds 1-24, in setup() vor Funk/WLAN
 static inline bool pwmValid(uint8_t idx);
 void einkanalFunction(uint16_t ch);
 void einkanalFunctionSBUSGroup(uint8_t g, uint16_t ch); // SBUS-Pendant zu updateGroupFromAddress() fuer "MKan" (Quelltyp 80-95)
@@ -1095,6 +1095,9 @@ void setup() {
     SDCardInit();
     soundMapApplyAll();   // v7.24: Dateinamen je Platz aus der Konfiguration
     LoadFiles();
+    // v7.52: Sound-Puffer jetzt holen, vor Funk und WLAN, in wenigen grossen
+    // Bloecken (Vorrat), solange der Speicher noch nicht zerstueckelt ist.
+    AllocateSoundBuffers();
 
     strncpy(ssid,    config.WiFi_SSID,    sizeof(ssid)-1);    ssid[sizeof(ssid)-1]='\0';
     strncpy(password,config.WiFi_Password,sizeof(password)-1); password[sizeof(password)-1]='\0';
@@ -1183,12 +1186,7 @@ void setup() {
     // des globalen I2SAudio-Objekts, also nicht vor setup()/WiFi-Start.
     I2SAudio.StartSdReaderTask();
 
-    // Reserviert die Sample-Puffer aller Sound-Objekte (siehe
-    // AllocateSoundBuffers()/XT_I2S_Audio.h) ebenfalls erst HIER, NACH dem
-    // WLAN-AP-Start, statt sie als feste .bss-Arrays seit Programmstart
-    // mitzuschleppen - WiFi.softAP() laeuft dadurch auf einem moeglichst
-    // freien/unfragmentierten Heap.
-    AllocateSoundBuffers();
+    // v7.52: Sound-Puffer werden schon vor Funk/WLAN geholt (siehe oben).
 
     Einkanal_RC_System_boot = config.Einkanal_RC_System;
     PortB_Role_boot         = config.PortB_Role;
@@ -1532,20 +1530,18 @@ void SDCardInit(){
 }
 void LoadFiles(){Sound_loop.LoadWavFile();Sound_shut.LoadWavFile();Sound_start.LoadWavFile();}
 
-// Holt die Sample-Puffer ALLER Sound-Objekte vom Heap (siehe
-// AllocateBuffers()/Kommentar in XT_I2S_Audio.h) - aufgerufen aus setup()
-// NACH dem WLAN-AP-Start, damit WiFi.softAP() zuerst auf einem moeglichst
-// freien/unfragmentierten Heap laeuft. Gefahrlos: LoadWavFile()/
-// OpenWavFile() (vor dem WLAN-Start aufgerufen) lesen nur den WAV-Header in
-// lokale Stack-Puffer, nicht in Samples/BackSamples - abgespielt
-// (I2SAudio.Play()) wird ohnehin erst spaeter aus loop() heraus.
+// Holt die Sample-Puffer vom Heap (siehe AllocateBuffers()/InitBufferPool()
+// in XT_I2S_Audio.h). v7.52: aufgerufen aus setup() VOR Funk und WLAN, damit
+// die Puffer in wenigen grossen Bloecken liegen. LoadWavFile()/OpenWavFile()
+// lesen nur den WAV-Header, abgespielt wird erst spaeter aus loop().
 void AllocateSoundBuffers(){
     Sound_loop.AllocateBuffers();
     Sound_shut.AllocateBuffers();
     Sound_start.AllocateBuffers();
-    for (int i = 1; i < RCSOUND_NUM_SLOTS; i++) {
-        if (Sounds[i]) Sounds[i]->AllocateBuffers();
-    }
+    // v7.52: Sounds 1-24 teilen sich einen Vorrat fuer 8 gleichzeitig
+    // spielende Sounds (16 KB in einem Block statt 48 KB verstreut). Klappt
+    // der Block nicht, holt sich jeder Sound beim Abspielen eigene Puffer.
+    XT_Wav_Class::InitBufferPool(8);
 }
 
 float ramp_throttle(float tn){
