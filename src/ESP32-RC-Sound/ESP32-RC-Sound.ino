@@ -115,7 +115,7 @@
 #include "sound_map.h"
 #include <new>
 
-uint16_t Version = 751;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 752;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -1071,6 +1071,15 @@ void setup() {
     loadConfig();
     rcFactoryBegin(FACTORY_CFG);   // v7.30
 
+    // v7.52: SD-Karte VOR Funk und WLAN einbinden. Seit dem Funk-Modus
+    // WM-Teilnehmer (v7.48) startete der Funk mit 20 dBm vor dem Einbinden
+    // und suchte sofort den Master; die Stromspitzen auf 3,3 V liessen die
+    // Karte am D1 Mini sporadisch ausfallen ("f_mount failed (3) The
+    // physical drive cannot work"), alle Sounds fehlten bis zum Neustart.
+    SDCardInit();
+    soundMapApplyAll();   // v7.24: Dateinamen je Platz aus der Konfiguration
+    LoadFiles();
+
     strncpy(ssid,    config.WiFi_SSID,    sizeof(ssid)-1);    ssid[sizeof(ssid)-1]='\0';
     strncpy(password,config.WiFi_Password,sizeof(password)-1); password[sizeof(password)-1]='\0';
 
@@ -1122,9 +1131,8 @@ void setup() {
     // CRSF RX/TX-Pins nie als INPUT_PULLUP (gilt für alle Versionen)
     // GPIO16/17 werden durch crsf.init_crsf() / sbus_rx.Begin() konfiguriert
 
-    SDCardInit();
-    soundMapApplyAll();   // v7.24: Dateinamen je Platz aus der Konfiguration
-    LoadFiles();
+    // v7.52: SD-Karte und Motor-Dateien stehen jetzt ganz oben in setup(),
+    // vor Funk und WLAN (siehe dort).
 
     // begin() registriert nur die HTTP-Routen und merkt sich SSID/Passwort -
     // das passiert IMMER, unabhaengig vom WifiPin-Zustand beim Booten, weil
@@ -1473,7 +1481,21 @@ static inline bool pwmValid(uint8_t idx) {
 // Der Deskriptor-Engpass wird stattdessen geloest, indem waehrend eines
 // Uploads/Loeschens nicht benoetigte Handles FREIGEGEBEN werden - siehe
 // releaseIdleMotorHandles() in WebServerManager.cpp.
-void SDCardInit(){pinMode(SD_CS,OUTPUT);digitalWrite(SD_CS,HIGH);if(!SD.begin(SD_CS))Serial.println("FEHLER: SD!");}
+// v7.52: bis zu 3 Versuche mit kurzer Pause (Karte braucht nach dem
+// Einschalten manchmal laenger). max_files bleibt beim Standardwert 5.
+void SDCardInit(){
+    pinMode(SD_CS,OUTPUT);digitalWrite(SD_CS,HIGH);
+    for(int i=1;i<=3;i++){
+        if(SD.begin(SD_CS)){
+            if(i>1) Serial.printf("SD-Karte beim %d. Versuch eingebunden\n",i);
+            return;
+        }
+        SD.end();
+        Serial.printf("SD-Karte: Versuch %d fehlgeschlagen\n",i);
+        delay(250);
+    }
+    Serial.println("FEHLER: SD!");
+}
 void LoadFiles(){Sound_loop.LoadWavFile();Sound_shut.LoadWavFile();Sound_start.LoadWavFile();}
 
 // Holt die Sample-Puffer ALLER Sound-Objekte vom Heap (siehe

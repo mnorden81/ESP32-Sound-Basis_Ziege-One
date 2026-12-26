@@ -2,6 +2,11 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.52 (RC_Common 1.12.0)
+- **SD-Karte fiel sporadisch aus („Sound-Speicher nicht verfügbar“, alle Sounds „fehlt“).** Im Funk-Modus WM-Teilnehmer (seit v7.48) startete der Funk mit 20 dBm vor dem Einbinden der SD-Karte. Die Stromspitzen ließen die Karte am D1 Mini manchmal nicht anlaufen („f_mount failed (3)“), und es gab nur einen Versuch. Jetzt wird die SD-Karte ganz am Anfang eingebunden, vor Funk und WLAN, mit bis zu 3 Versuchen.
+- Tipp: Ein Elko (z. B. 100 µF) direkt an der Versorgung des SD-Moduls stützt die Spannung zusätzlich.
+- Noch nicht auf Hardware getestet.
+
 ## v7.51 (RC_Common 1.12.0)
 - **Lua „Sound-Zuordnung“: Dateiliste wird gemerkt.** Bisher las das Modul für jedes Stück der Auswahlliste „Datei“ und beim Auswählen das SD-Verzeichnis neu. Scheiterte eines dieser Lesevorgänge (wenig Speicher bei WLAN, SD kurz belegt), war die Liste leer: am Sender erschien eine gemischte Liste, die Auswahl wurde ignoriert oder landete auf einer anderen Datei. Jetzt wird die Liste nur beim Öffnen des Menüs und beim Wechsel von „Platz“ gelesen, ein gescheitertes Lesen ersetzt die gemerkte Liste nie, und Anzeige und Schreiben rechnen mit derselben Liste. Weniger SD-Zugriffe und weniger Speicherbedarf, solange das Lua offen ist.
 - Noch nicht auf Hardware getestet.
