@@ -292,7 +292,7 @@ void WebServerManager::handleApiConfigPost() {
   int  v;
 
   // Settings
-  if (jsonGetInt(body, "rc_system",  v)) { config.Einkanal_RC_System        = constrain(v,0,7);    changed=true; }
+  if (jsonGetInt(body, "rc_system",  v)) { v = constrain(v,0,7); if (v == 3) v = 0; config.Einkanal_RC_System = v; changed=true; }   // v7.50: HoTT entfernt
   if (jsonGetInt(body, "ek_channel", v)) { config.Einkanal_Channel           = (v==999)?999:constrain(v,0,15); changed=true; }
   if (jsonGetInt(body, "ek_mode",    v)) { config.Einkanal_mode              = v;                   changed=true; }
   if (jsonGetInt(body, "modul_adr",  v)) { config.modul_adress               = constrain(v,0,20);   changed=true; }

@@ -93,7 +93,7 @@ struct ConfigData {
 
     int Einkanal_Channel;        // BUS-Kanal für Einkanal (999=deaktiviert)
     int Einkanal_mode;           // 0=Normal, 10-13=WM-Adresse 0-3
-    int Einkanal_RC_System;      // 0=FrSky,1=FlySky,2=ELRS SBUS,3=Hott,4=ELRS CRSF,
+    int Einkanal_RC_System;      // 0=FrSky,1=FlySky,2=ELRS SBUS,(3 frei, bis v7.49 Hott),4=ELRS CRSF,
                                  // 5=CRSF + Funk senden (Zentrale), 6=CRSF aus Funk (Teilnehmer), v7.25
     int modul_adress;            // Modul-Adresse (WM/CRSF) - eigene CRSF-Busadresse des Moduls
 

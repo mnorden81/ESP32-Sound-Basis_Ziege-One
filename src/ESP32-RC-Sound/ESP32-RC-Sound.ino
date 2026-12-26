@@ -115,7 +115,7 @@
 #include "sound_map.h"
 #include <new>
 
-uint16_t Version = 749;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 750;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -553,7 +553,7 @@ static void luaShowMotorFolder(uint8_t, LuaView& v, char* buf) {
     snprintf(buf, LUA_VIEW_BUF, "Motor (%s)", src);
     v.name = buf;
 }
-static const char* const RC_SYS_NAMES[] = {"FrSky", "FlySky", "ELRS SBUS", "Hott", "ELRS CRSF",
+static const char* const RC_SYS_NAMES[] = {"FrSky", "FlySky", "ELRS SBUS", "-", "ELRS CRSF",
                                            "CRSF + Funk", "CRSF aus Funk", "CRSF aus WM"};   // v7.25: 5/6, v7.48: 7
 static void luaShowSettingsFolder(uint8_t, LuaView& v, char* buf) {
     snprintf(buf, LUA_VIEW_BUF, "Einstellungen (%s)", RC_SYS_NAMES[constrain(config.Einkanal_RC_System, 0, 7)]);
@@ -1476,7 +1476,6 @@ static void decodeSbusWm(uint16_t ch, uint8_t &addr, uint8_t &sw, uint8_t &st) {
         case 0:n=(ch>=172)?(ch-172+1):0;v=(uint8_t)(n>>4);break;
         case 1:n=(ch>=220)?(ch-220):0;v=(uint8_t)((n+(n>>6))>>4);break;
         case 2:n=(ch>=172)?(ch-172):0;v=(uint8_t)(n>>4);break;
-        case 3:n=(ch>=205)?(ch-205):0;v=(uint8_t)(n>>4);break;
     }
     addr=(v>>4)&0b11; sw=(v>>1)&0b111; st=v&0b1;
 }
