@@ -1001,7 +1001,7 @@ function onFunkMode(){
   document.getElementById('fk-lbl-ch').textContent=m===3?'Startkanal (Suche)':'Funkkanal';
   document.getElementById('fk-help').textContent=m===1
     ?'Zentrale: Kanaele kommen vom Empfaenger am Kabel und gehen zusaetzlich in den Funk. Pro Fahrzeug genau eine Zentrale.'
-    :m===3?'WM-Master: Der ELRS-Empfaenger mit Wilhelm Meiers ESP-NOW-Master (ELRS-Fork, Protokoll v5/v6) schickt Kanaele und Lua direkt per Funk. Bindephrase wie beim Empfaenger eintragen. Den Kanal sucht das Modul selbst (Vorgabe beim Master: Kanal 1). Bis zu 4 Module je Master, der Kabel-Eingang (Port A) bleibt frei.'
+    :m===3?'WM-Master: Der ELRS-Empfaenger mit Wilhelm Meiers ESP-NOW-Master (ELRS-Fork, Protokoll v5/v6) schickt Kanaele und Lua direkt per Funk. Bindephrase wie beim Empfaenger eintragen. Den Kanal sucht das Modul selbst, aber nur bei ausgeschaltetem WLAN. Ist das WLAN an, bleibt es auf dem Startkanal, der dann zum Master passen muss (Vorgabe beim Master: Kanal 1). Bis zu 4 Module je Master, der Kabel-Eingang (Port A) bleibt frei.'
     :m===2?'Teilnehmer: Kanaele kommen aus dem Funk, der Kabel-Eingang (Port A) bleibt frei. Kennung und Kanal wie bei der Zentrale einstellen.'
     :'Ohne Funk: Kanaele nur vom Kabel (Port A).';
   if(m===1||m===2) document.getElementById('fk-help').textContent+=' Optional: Mit Bindephrase (z. B. dieselbe wie bei ELRS) zaehlt statt der Kennung die UID daraus; dann bei allen Teilen dieselbe Phrase eintragen, auch am CRSF-Link.';
@@ -1049,7 +1049,7 @@ function loadFunk(){
     if(f.dup_addr) w.push('Adresskonflikt: eine Gegenstelle hat dieselbe CRSF-Adresse ('+f.addr+'). Modul-Adresse aendern.');
 if(f.wm){   // WM-Master
 if(!f.wm.uid) w.push('Keine Bindephrase eingestellt: Reiter Einstellungen, Karte Funk.');
-else if(!f.wm.found) w.push('Suche den WM-Master (UID '+f.wm.uid+'), gerade Kanal '+f.ch+(f.wm.scan?'':' (Suche pausiert, solange ein Geraet am WLAN des Moduls haengt)')+'.');
+else if(!f.wm.found) w.push('Suche den WM-Master (UID '+f.wm.uid+'), gerade Kanal '+f.ch+(f.wm.scan?'':' (keine Suche, solange das WLAN an ist: Startkanal muss zum Master passen)')+'.');
 else if(f.wm.slot<0) w.push('Master gefunden, Anmeldung laeuft ('+f.wm.joins+' Anmeldungen gesendet, '+f.wm.missed+' Sendefenster verpasst, RSSI '+f.rssi+' dBm).');
 else if(!f.wm.valid) w.push('Master meldet: ELRS-Link weg. Failsafe.');
 }

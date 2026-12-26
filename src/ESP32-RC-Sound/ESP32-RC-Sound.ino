@@ -114,8 +114,9 @@
 #include "src/RC_Common/factory_reset.h" // v7.30: Werkseinstellung + Rueckhol-Kopie
 #include "sound_map.h"
 #include <new>
+#include <esp_heap_caps.h>   // v7.52: heap_caps_get_largest_free_block()
 
-uint16_t Version = 751;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 752;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -158,7 +159,22 @@ static UartPort portB = {"Port B", nullptr, 32, 33, UROLE_OFF, 0, UROLE_OFF, fal
 // Port C (GPS): SoftwareSerial, RX=GPIO27 (GPS-TX), TX=GPIO14 (GPS-RX)
 static SoftwareSerial gpsSoftSerial;
 // Port C: neue Baudrate fuer die GPS-Suche (RC_Common gps_speed, "Auto")
+// v7.52: begin() holt jedes Mal rund 2,6 KB am Stueck vom Heap (Empfangs-
+// puffer). Sucht die Autobaud-Suche ohne GPS endlos, und ist der Heap knapp
+// oder zerstueckelt (WLAN-Seite, SD, Sound-Puffer), warf new[] eine
+// Ausnahme -> abort() -> Neustart-Schleife. Jetzt nur umschalten, wenn ein
+// ausreichend grosser Block frei ist; sonst bleibt die alte Baudrate.
 static void gpsSoftSetBaud(uint32_t baud) {
+    static constexpr size_t GPS_SOFT_MIN_BLOCK = 8192;
+    if (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < GPS_SOFT_MIN_BLOCK) {
+        static uint32_t lastWarn = 0;
+        if (millis() - lastWarn > 10000) {
+            lastWarn = millis();
+            Serial.printf("[GPS] Baudwechsel ausgelassen: zu wenig Speicher (groesster Block %u)\n",
+                          (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+        }
+        return;
+    }
     gpsSoftSerial.end();
     gpsSoftSerial.begin(baud, SWSERIAL_8N1, 27, 14);
 }
@@ -307,7 +323,7 @@ void attachPWM_ISR(uint8_t pinIdx) {
 
 // ── Vorwärtsdeklarationen ─────────────────────────────────────────────
 void ConfigQuellen(); void SDCardInit(); void LoadFiles();
-void AllocateSoundBuffers(); // reserviert die Sample-Puffer erst in setup() NACH dem WLAN-AP-Start, siehe dort und XT_I2S_Audio.h
+void AllocateSoundBuffers(); // Motor-Puffer + Vorrat fuer Sounds 1-24, in setup() vor Funk/WLAN
 static inline bool pwmValid(uint8_t idx);
 void einkanalFunction(uint16_t ch);
 void einkanalFunctionSBUSGroup(uint8_t g, uint16_t ch); // SBUS-Pendant zu updateGroupFromAddress() fuer "MKan" (Quelltyp 80-95)
@@ -1071,13 +1087,32 @@ void setup() {
     loadConfig();
     rcFactoryBegin(FACTORY_CFG);   // v7.30
 
+    // v7.52: SD-Karte VOR Funk und WLAN einbinden. Seit dem Funk-Modus
+    // WM-Teilnehmer (v7.48) startete der Funk mit 20 dBm vor dem Einbinden
+    // und suchte sofort den Master; die Stromspitzen auf 3,3 V liessen die
+    // Karte am D1 Mini sporadisch ausfallen ("f_mount failed (3) The
+    // physical drive cannot work"), alle Sounds fehlten bis zum Neustart.
+    SDCardInit();
+    soundMapApplyAll();   // v7.24: Dateinamen je Platz aus der Konfiguration
+    LoadFiles();
+    // v7.52: Sound-Puffer jetzt holen, vor Funk und WLAN, in wenigen grossen
+    // Bloecken (Vorrat), solange der Speicher noch nicht zerstueckelt ist.
+    AllocateSoundBuffers();
+
     strncpy(ssid,    config.WiFi_SSID,    sizeof(ssid)-1);    ssid[sizeof(ssid)-1]='\0';
     strncpy(password,config.WiFi_Password,sizeof(password)-1); password[sizeof(password)-1]='\0';
 
     // CRSF oder SBUS starten. v7.25: Funk vor dem WLAN-Start, damit der
     // Access Point auf dem Funkkanal laeuft (ein Funkteil fuer beides).
     FunkMode_boot = funkModeFromRc(config.Einkanal_RC_System);
-    if (FunkMode_boot == 2 || FunkMode_boot == 3) {
+    // v7.52c: WM-Master ohne Bindephrase -> Funk gar nicht starten (spart ~47 KB
+    // fuer WLAN-Client + ESP-NOW) und CRSF ueber das Kabel nehmen, damit Lua und
+    // WebUI erreichbar bleiben. FunkMode_boot bleibt 3, damit Lua/WebUI den
+    // Hinweis "Bindephrase fehlt" zeigen.
+    const bool wmOhnePhrase = (FunkMode_boot == 3 && !config.Funk.uidSet);
+    if (wmOhnePhrase)
+        Serial.println("WM-Master ohne Bindephrase: Funk aus, CRSF ueber Kabel (Bindephrase im WebUI eintragen)");
+    if (FunkMode_boot == 2 || (FunkMode_boot == 3 && !wmOhnePhrase)) {
         // Funk-Teilnehmer: CRSF nur aus dem Funk, Port A (GPIO16/17) bleibt frei.
         // v7.48: 3 = Teilnehmer am ESP-NOW-Master von Wilhelm Meier (Bindephrase im WebUI)
         if (!funk.begin(FunkMode_boot == 3 ? FUNK_WM : FUNK_TEILNEHMER, config.Funk, config.Device_Name, crsfAddrFromWM()))
@@ -1122,9 +1157,8 @@ void setup() {
     // CRSF RX/TX-Pins nie als INPUT_PULLUP (gilt für alle Versionen)
     // GPIO16/17 werden durch crsf.init_crsf() / sbus_rx.Begin() konfiguriert
 
-    SDCardInit();
-    soundMapApplyAll();   // v7.24: Dateinamen je Platz aus der Konfiguration
-    LoadFiles();
+    // v7.52: SD-Karte und Motor-Dateien stehen jetzt ganz oben in setup(),
+    // vor Funk und WLAN (siehe dort).
 
     // begin() registriert nur die HTTP-Routen und merkt sich SSID/Passwort -
     // das passiert IMMER, unabhaengig vom WifiPin-Zustand beim Booten, weil
@@ -1152,12 +1186,7 @@ void setup() {
     // des globalen I2SAudio-Objekts, also nicht vor setup()/WiFi-Start.
     I2SAudio.StartSdReaderTask();
 
-    // Reserviert die Sample-Puffer aller Sound-Objekte (siehe
-    // AllocateSoundBuffers()/XT_I2S_Audio.h) ebenfalls erst HIER, NACH dem
-    // WLAN-AP-Start, statt sie als feste .bss-Arrays seit Programmstart
-    // mitzuschleppen - WiFi.softAP() laeuft dadurch auf einem moeglichst
-    // freien/unfragmentierten Heap.
-    AllocateSoundBuffers();
+    // v7.52: Sound-Puffer werden schon vor Funk/WLAN geholt (siehe oben).
 
     Einkanal_RC_System_boot = config.Einkanal_RC_System;
     PortB_Role_boot         = config.PortB_Role;
@@ -1235,6 +1264,17 @@ void wifiFailsafeCheck() {
 // ======== Loop =======================================================
 void loop() {
     currentTime = millis();
+    // v7.52: Speicherstand alle 10 s im seriellen Log (Fehlersuche D1)
+    {
+        static uint32_t lastHeapLog = 0;
+        if (currentTime - lastHeapLog >= 10000) {
+            lastHeapLog = currentTime;
+            Serial.printf("[Speicher] frei %u, groesster Block %u, Minimum %u\n",
+                          (unsigned)ESP.getFreeHeap(),
+                          (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
+                          (unsigned)ESP.getMinFreeHeap());
+        }
+    }
     rcFactoryLoop();     // v7.30: Werkseinstellung/Rueckholen, startet danach neu
     checkFactoryButton(currentTime);
     if (WebServerManager::isApActive()) WebServerManager::Webpage();
@@ -1473,23 +1513,35 @@ static inline bool pwmValid(uint8_t idx) {
 // Der Deskriptor-Engpass wird stattdessen geloest, indem waehrend eines
 // Uploads/Loeschens nicht benoetigte Handles FREIGEGEBEN werden - siehe
 // releaseIdleMotorHandles() in WebServerManager.cpp.
-void SDCardInit(){pinMode(SD_CS,OUTPUT);digitalWrite(SD_CS,HIGH);if(!SD.begin(SD_CS))Serial.println("FEHLER: SD!");}
+// v7.52: bis zu 3 Versuche mit kurzer Pause (Karte braucht nach dem
+// Einschalten manchmal laenger). max_files bleibt beim Standardwert 5.
+void SDCardInit(){
+    pinMode(SD_CS,OUTPUT);digitalWrite(SD_CS,HIGH);
+    for(int i=1;i<=3;i++){
+        if(SD.begin(SD_CS)){
+            if(i>1) Serial.printf("SD-Karte beim %d. Versuch eingebunden\n",i);
+            return;
+        }
+        SD.end();
+        Serial.printf("SD-Karte: Versuch %d fehlgeschlagen\n",i);
+        delay(250);
+    }
+    Serial.println("FEHLER: SD!");
+}
 void LoadFiles(){Sound_loop.LoadWavFile();Sound_shut.LoadWavFile();Sound_start.LoadWavFile();}
 
-// Holt die Sample-Puffer ALLER Sound-Objekte vom Heap (siehe
-// AllocateBuffers()/Kommentar in XT_I2S_Audio.h) - aufgerufen aus setup()
-// NACH dem WLAN-AP-Start, damit WiFi.softAP() zuerst auf einem moeglichst
-// freien/unfragmentierten Heap laeuft. Gefahrlos: LoadWavFile()/
-// OpenWavFile() (vor dem WLAN-Start aufgerufen) lesen nur den WAV-Header in
-// lokale Stack-Puffer, nicht in Samples/BackSamples - abgespielt
-// (I2SAudio.Play()) wird ohnehin erst spaeter aus loop() heraus.
+// Holt die Sample-Puffer vom Heap (siehe AllocateBuffers()/InitBufferPool()
+// in XT_I2S_Audio.h). v7.52: aufgerufen aus setup() VOR Funk und WLAN, damit
+// die Puffer in wenigen grossen Bloecken liegen. LoadWavFile()/OpenWavFile()
+// lesen nur den WAV-Header, abgespielt wird erst spaeter aus loop().
 void AllocateSoundBuffers(){
     Sound_loop.AllocateBuffers();
     Sound_shut.AllocateBuffers();
     Sound_start.AllocateBuffers();
-    for (int i = 1; i < RCSOUND_NUM_SLOTS; i++) {
-        if (Sounds[i]) Sounds[i]->AllocateBuffers();
-    }
+    // v7.52: Sounds 1-24 teilen sich einen Vorrat fuer 8 gleichzeitig
+    // spielende Sounds (16 KB in einem Block statt 48 KB verstreut). Klappt
+    // der Block nicht, holt sich jeder Sound beim Abspielen eigene Puffer.
+    XT_Wav_Class::InitBufferPool(8);
 }
 
 float ramp_throttle(float tn){

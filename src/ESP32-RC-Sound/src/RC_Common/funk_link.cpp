@@ -233,6 +233,12 @@ void FunkLink::setName(const char* name) {
 bool FunkLink::begin(uint8_t role, const FunkConfig& cfg, const char* name, uint8_t crsfAddr) {
     role_ = FUNK_AUS;
     if (role != FUNK_ZENTRALE && role != FUNK_TEILNEHMER && role != FUNK_WM) return false;
+    // 1.12.1: WM ohne Bindephrase gar nicht erst starten. Vorher liefen WLAN-STA,
+    // ESP-NOW und die Empfangsqueue schon an (~47 KB), bevor wmBegin() abbrach.
+    if (role == FUNK_WM && !cfg.uidSet) {
+        Serial.println("Funk WM: keine Bindephrase eingestellt, Funk bleibt aus");
+        return false;
+    }
     cfg_ = cfg;
     funkConfigClamp(cfg_);
     setName(name);
@@ -909,7 +915,8 @@ void FunkLink::wmWorker() {
             esp_timer_start_once((esp_timer_handle_t)wmTimer_, wm_.waitUs(now));
         }
         // Kanalsuche: ohne Master alle 250 ms den naechsten Kanal (1-13),
-        // aber nicht, solange jemand am WLAN des Moduls haengt
+        // aber nicht, solange das WLAN des Moduls an ist (sonst springt der AP
+        // mit und Laptop/Handy verlieren die Verbindung). 1.12.1
         if (!wm_.hasMaster(now) && wmScanOk_ && !wmSubmitted_ && now - wmScanAt_ >= WM_SCAN_DWELL_US) {
             wmScanAt_ = now;
             uint8_t ch = wmCh_ >= 13 ? 1 : wmCh_ + 1;
@@ -929,9 +936,9 @@ void FunkLink::wmLoop() {
     }
     uint32_t now = millis();
     if (wm_.slot != WM_NO_SLOT && wmLastMs_) lastPartnerMs_ = wmLastMs_;
-    if (now - wmScanAllowMs_ >= 500) {   // WLAN-Gaeste? Dann Kanal nicht wechseln
+    if (now - wmScanAllowMs_ >= 500) {   // WLAN an? Dann Kanal nicht wechseln (1.12.1)
         wmScanAllowMs_ = now;
-        wmScanOk_ = !(WiFi.getMode() & WIFI_MODE_AP) || WiFi.softAPgetStationNum() == 0;
+        wmScanOk_ = !(WiFi.getMode() & WIFI_MODE_AP);
     }
     if (now - lastSecMs_ >= 1000) {
         lastSecMs_ += 1000;

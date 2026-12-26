@@ -2,6 +2,16 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.52 (RC_Common 1.12.1)
+- **SD-Karte fiel sporadisch aus („Sound-Speicher nicht verfügbar“, alle Sounds „fehlt“).** Im Funk-Modus WM-Teilnehmer (seit v7.48) startete der Funk mit 20 dBm vor dem Einbinden der SD-Karte. Die Stromspitzen ließen die Karte am D1 Mini manchmal nicht anlaufen („f_mount failed (3)“), und es gab nur einen Versuch. Jetzt wird die SD-Karte ganz am Anfang eingebunden, vor Funk und WLAN, mit bis zu 3 Versuchen.
+- **Neustart-Schleife bei Port C = GPS behoben:** Die GPS-Baudratensuche holte bei jedem Wechsel rund 2,6 KB Speicher neu. War der Speicher knapp (offene Webseite, SD, Sound-Puffer), stürzte das Modul ab (abort in EspSoftwareSerial). Jetzt wird nur umgeschaltet, wenn genug Speicher frei ist.
+- **WebUI hing bei RC-System „CRSF aus WM-Master“ ohne Bindephrase.** Der Funk (WLAN-Client + ESP-NOW) wurde trotzdem gestartet, belegte rund 47 KB und sperrte zusätzlich CRSF über das Kabel. Zusammen mit S.Port, GPS und SD reichte der Speicher nicht mehr für die Webseite. Jetzt startet ohne Bindephrase kein Funk, das Modul nimmt CRSF über das Kabel (Port A), Lua und WebUI bleiben erreichbar. Mit eingetragener Bindephrase arbeitet der WM-Modus wie bisher.
+- **WM-Funk und WebUI gleichzeitig:** Solange das Modul den WM-Master suchte, wechselte es alle 0,25 s den Funkkanal, und der WLAN-Zugang sprang mit (Laptop/Handy verloren die Verbindung). Jetzt sucht es nur bei ausgeschaltetem WLAN. Ist das WLAN an, bleibt es auf dem Startkanal, der dann zum Master passen muss (Vorgabe Kanal 1). RC_Common 1.12.1.
+- **Mehr freier Speicher am D1 Mini:** Die Sounds 1–24 teilen sich jetzt einen Puffer-Vorrat für 8 gleichzeitig spielende Sounds (16 KB in einem Block) statt je zwei eigener Puffer (48 KB, über den Speicher verstreut). Die Puffer werden vor Funk und WLAN angelegt. Das gibt rund 32 KB mehr Platz und größere zusammenhängende Blöcke für die Webseite. Spielen schon 8 Sounds, wird ein neunter ausgelassen; die Motorsounds haben weiter eigene Puffer.
+- Im seriellen Log steht alle 10 s der Speicherstand („[Speicher] frei …, größter Block …, Minimum …“).
+- Tipp: Ein Elko (z. B. 100 µF) direkt an der Versorgung des SD-Moduls stützt die Spannung zusätzlich.
+- Noch nicht auf Hardware getestet.
+
 ## v7.51 (RC_Common 1.12.0)
 - **Lua „Sound-Zuordnung“: Dateiliste wird gemerkt.** Bisher las das Modul für jedes Stück der Auswahlliste „Datei“ und beim Auswählen das SD-Verzeichnis neu. Scheiterte eines dieser Lesevorgänge (wenig Speicher bei WLAN, SD kurz belegt), war die Liste leer: am Sender erschien eine gemischte Liste, die Auswahl wurde ignoriert oder landete auf einer anderen Datei. Jetzt wird die Liste nur beim Öffnen des Menüs und beim Wechsel von „Platz“ gelesen, ein gescheitertes Lesen ersetzt die gemerkte Liste nie, und Anzeige und Schreiben rechnen mit derselben Liste. Weniger SD-Zugriffe und weniger Speicherbedarf, solange das Lua offen ist.
 - Noch nicht auf Hardware getestet.

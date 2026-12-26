@@ -128,6 +128,9 @@ public:
 
 	virtual void NextSample(int16_t *Left, int16_t *Right); // to be overridden by any descendants
 	virtual void Init();									// initialize any default values
+	// v7.52: Puffer vor dem Abspielen besorgen (Play() ruft das unter dem
+	// Playlist-Schloss). false = kein Puffer frei, Sound wird nicht gestartet.
+	virtual bool PrepareBuffers(class XT_I2S_Class *) { return true; }
 
 	XT_PlayListItem_Class();
 };
@@ -263,6 +266,15 @@ public:
 	// (I2SAudio.Play()) - AllocateSoundBuffers() im .ino ruft das fuer alle
 	// Sound-Objekte einmalig in setup() auf, NACH dem WLAN-AP-Start.
 	void AllocateBuffers();
+	// v7.52: gemeinsamer Puffer-Vorrat fuer die Sounds 1-24. Statt jedem der
+	// 24 Sounds zwei eigene 1-KB-Puffer zu geben (48 KB, ueber den Heap
+	// verstreut), gibt es einen Block fuer SOUND_POOL_SLOTS gleichzeitig
+	// spielende Sounds. Ein Sound bekommt seinen Platz beim Abspielen und
+	// behaelt ihn, bis ein anderer ihn braucht und er gerade nicht spielt.
+	// Die Motorsounds holen weiter eigene Puffer per AllocateBuffers().
+	static bool InitBufferPool(uint8_t slots);
+	bool PrepareBuffers(class XT_I2S_Class *i2s) override;
+	int8_t PoolSlot = -1;
 	void LoadWavFile();
   void UnLoadWavFile();
 	bool OpenWavFile();
