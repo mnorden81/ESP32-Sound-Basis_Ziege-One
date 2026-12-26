@@ -2,6 +2,10 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.53 (RC_Common 1.12.2)
+- **Funk ließ sich nach dem WM-Master nicht mehr sauber zurückstellen.** Die Bindephrase für den WM-Master galt nach dem Zurückstellen auch im eigenen Funk (Zentrale/Teilnehmer). Dann zählte statt der Kennung die UID aus der Phrase, und das Modul fand Zentrale oder CRSF-Link ohne Phrase nicht mehr. Jetzt sind beide Phrasen getrennt: Die Phrase im Modus WM-Master gilt nur dort, die optionale Phrase für Zentrale/Teilnehmer wird extra gespeichert. Das Feld „ELRS-Bindephrase“ und „Bindungs-UID“ im WebUI zeigen jeweils die Phrase der gewählten Betriebsart. Eine bisher gespeicherte Phrase bleibt die WM-Phrase; wer im eigenen Funk eine Phrase nutzte, trägt sie dort neu ein.
+- Noch nicht auf Hardware getestet.
+
 ## v7.52 (RC_Common 1.12.1)
 - **SD-Karte fiel sporadisch aus („Sound-Speicher nicht verfügbar“, alle Sounds „fehlt“).** Im Funk-Modus WM-Teilnehmer (seit v7.48) startete der Funk mit 20 dBm vor dem Einbinden der SD-Karte. Die Stromspitzen ließen die Karte am D1 Mini manchmal nicht anlaufen („f_mount failed (3)“), und es gab nur einen Versuch. Jetzt wird die SD-Karte ganz am Anfang eingebunden, vor Funk und WLAN, mit bis zu 3 Versuchen.
 - **Neustart-Schleife bei Port C = GPS behoben:** Die GPS-Baudratensuche holte bei jedem Wechsel rund 2,6 KB Speicher neu. War der Speicher knapp (offene Webseite, SD, Sound-Puffer), stürzte das Modul ab (abort in EspSoftwareSerial). Jetzt wird nur umgeschaltet, wenn genug Speicher frei ist.

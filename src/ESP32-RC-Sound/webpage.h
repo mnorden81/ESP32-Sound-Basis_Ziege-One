@@ -985,7 +985,7 @@ function fillFunk(f){
   if(!s.options.length) for(var c=1;c<=13;c++) s.add(new Option('Kanal '+c+([1,6,11].indexOf(c)>=0?' (empfohlen)':''),c));
   funkModeCfg=f.mode;
   sv('fk-id',f.id); sv('fk-ch',f.ch); sv('fk-pwr',f.pwr); sv('fk-rate',f.rate); sv('fk-back',f.back?1:0);
-  document.getElementById('fk-uid').textContent=f.uid||'keine (Kennung gilt; WM-Master braucht sie)';
+  document.getElementById('fk-uid').textContent=f.uid||(f.mode===3?'keine (WM-Master braucht sie)':'keine (Kennung gilt)');
   document.getElementById('tab-btn-funk').style.display=f.boot?'':'none';
   onFunkMode();
 }
@@ -1004,7 +1004,7 @@ function onFunkMode(){
     :m===3?'WM-Master: Der ELRS-Empfaenger mit Wilhelm Meiers ESP-NOW-Master (ELRS-Fork, Protokoll v5/v6) schickt Kanaele und Lua direkt per Funk. Bindephrase wie beim Empfaenger eintragen. Den Kanal sucht das Modul selbst, aber nur bei ausgeschaltetem WLAN. Ist das WLAN an, bleibt es auf dem Startkanal, der dann zum Master passen muss (Vorgabe beim Master: Kanal 1). Bis zu 4 Module je Master, der Kabel-Eingang (Port A) bleibt frei.'
     :m===2?'Teilnehmer: Kanaele kommen aus dem Funk, der Kabel-Eingang (Port A) bleibt frei. Kennung und Kanal wie bei der Zentrale einstellen.'
     :'Ohne Funk: Kanaele nur vom Kabel (Port A).';
-  if(m===1||m===2) document.getElementById('fk-help').textContent+=' Optional: Mit Bindephrase (z. B. dieselbe wie bei ELRS) zaehlt statt der Kennung die UID daraus; dann bei allen Teilen dieselbe Phrase eintragen, auch am CRSF-Link.';
+  if(m===1||m===2) document.getElementById('fk-help').textContent+=' Optional: Mit Bindephrase (z. B. dieselbe wie bei ELRS) zaehlt statt der Kennung die UID daraus; dann bei allen Teilen dieselbe Phrase eintragen, auch am CRSF-Link. Diese Phrase ist getrennt von der WM-Master-Phrase.';
 }
 function delFunkPhrase(){   // v7.49: Bindephrase entfernen, dann gilt wieder die Kennung
 xpost('/api/config',{funk_phrase_clear:1},function(){
