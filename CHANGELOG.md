@@ -2,6 +2,11 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.54 (RC_Common 1.14.0)
+- **Neue Versorgung „Modul S8050“** für den Leckagesensor an Port B: rotes Wassersensor-Modul (Anschlüsse S/+/−), S an RX (GPIO32), + an TX (GPIO33), − an GND. Trocken liegt S bei 0 V, nass ab 0,1 V meldet der Fühler Leck. Die Schwelle gilt in dieser Betriebsart nicht.
+- RC_Common 1.14.0 wie in den anderen Modulen (dort zwei getrennte Leckagesensoren an Port B und C). Hier gibt es nur Port B, deshalb bleibt es bei einem Fühler.
+- Noch nicht auf Hardware getestet.
+
 ## v7.53 (RC_Common 1.12.2)
 - **Funk ließ sich nach dem WM-Master nicht mehr sauber zurückstellen.** Die Bindephrase für den WM-Master galt nach dem Zurückstellen auch im eigenen Funk (Zentrale/Teilnehmer). Dann zählte statt der Kennung die UID aus der Phrase, und das Modul fand Zentrale oder CRSF-Link ohne Phrase nicht mehr. Jetzt sind beide Phrasen getrennt: Die Phrase im Modus WM-Master gilt nur dort, die optionale Phrase für Zentrale/Teilnehmer wird extra gespeichert. Das Feld „ELRS-Bindephrase“ und „Bindungs-UID“ im WebUI zeigen jeweils die Phrase der gewählten Betriebsart. Eine bisher gespeicherte Phrase bleibt die WM-Phrase; wer im eigenen Funk eine Phrase nutzte, trägt sie dort neu ein.
 - Noch nicht auf Hardware getestet.

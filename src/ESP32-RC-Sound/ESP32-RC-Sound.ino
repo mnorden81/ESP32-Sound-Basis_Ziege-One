@@ -116,7 +116,7 @@
 #include <new>
 #include <esp_heap_caps.h>   // v7.52: heap_caps_get_largest_free_block()
 
-uint16_t Version = 753;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 754;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -1047,7 +1047,7 @@ static void buildLuaMenu() {
     // v7.30: Werkseinstellung (RC_Common factory_reset, gleich in allen Modulen)
     factoryLuaAdd(m, FACTORY_FI);
     // v7.32: Leckagesensor (RC_Common leak_sensor, gleich in allen Modulen)
-    leakLuaAdd(m, LEAK_FI, SETTINGS_FI, &LEAK_HOOKS);
+    leakLuaAdd(m, LEAK_FI, SETTINGS_FI, &LEAK_HOOKS, 0, 0);   // v7.54: Platz 0, Namen ohne Port (nur Port B)
 }
 
 // v7.30: Werkseinstellung (RC_Common factory_reset). Loescht den NVS-
