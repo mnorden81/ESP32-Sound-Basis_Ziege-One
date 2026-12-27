@@ -2,6 +2,10 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.55 (RC_Common 1.14.1)
+- **Schwelle bei „Modul S8050“ ausgeblendet (RC_Common 1.14.1).** Beim roten Modul wirkt die Schwelle nicht (nass ab 0,1 V fest). Die Zeile „Schwelle“ ist dann in der Weboberfläche und im Lua-Menü ausgeblendet, bei den anderen Versorgungen bleibt sie wie bisher.
+- Noch nicht auf Hardware getestet.
+
 ## v7.54 (RC_Common 1.14.0)
 - **Neue Versorgung „Modul S8050“** für den Leckagesensor an Port B: rotes Wassersensor-Modul (Anschlüsse S/+/−), S an RX (GPIO32), + an TX (GPIO33), − an GND. Trocken liegt S bei 0 V, nass ab 0,1 V meldet der Fühler Leck. Die Schwelle gilt in dieser Betriebsart nicht.
 - RC_Common 1.14.0 wie in den anderen Modulen (dort zwei getrennte Leckagesensoren an Port B und C). Hier gibt es nur Port B, deshalb bleibt es bei einem Fühler.
