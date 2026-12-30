@@ -83,6 +83,7 @@ PST.register('mock_sound_basis', function (variant, ctx) {
       return PST.json({ ok: true });
     },
     '/api/debug': function () { return PST.json(debug()); },
+    '/api/restart': function () { setTimeout(PST.reboot, 300); return PST.json({ ok: true }); },   // v7.56
     '/api/wifi_enable': function (q, b) { var d = PST.parseBody(b); apActive = d.on === true || d.on === 1 || d.on === '1' || d.on === 'true'; return PST.json({ ok: true, on: apActive }); }
   });
   function handle(m, path, q, b) {

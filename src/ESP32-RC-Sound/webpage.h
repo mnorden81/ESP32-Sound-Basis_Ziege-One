@@ -415,7 +415,7 @@ select.miss{border-color:var(--red)}
          Sender zeigt. Der Wert kommt ueber /api/config als "restart_pending"
          im JSON. -->
     <div id="hw-restart-hint" class="hidden" style="color:var(--yellow);font-size:12px;margin-top:8px">
-      &#9888; Neustart erforderlich, damit die neue Hardware Config aktiv wird.
+      &#9888; Neustart erforderlich, damit die neue Hardware Config aktiv wird. <a href="#" onclick="rcRestart('hw-restart-hint');return false">Jetzt neu starten</a>
     </div>
   </div>
   <hr>
@@ -471,6 +471,7 @@ select.miss{border-color:var(--red)}
     </div>
     <div style="color:var(--yellow);font-size:12px;margin-top:8px">
       &#9888; Aenderungen an Port B/C wirken erst nach einem Neustart des Moduls.
+      <a href="#" onclick="rcRestart('portbc-restart');return false">Jetzt neu starten</a><span id="portbc-restart" style="display:block"></span>
       Port C (GPS) kollidiert mit SBUS (GPIO27 wird von beiden belegt) - fuer
       GPS bitte Einkanal/RC-System auf CRSF stellen oder GPS auf Port B legen.
       Steht Port B auf GPS, bleibt Port C aus (nur ein GPS). Port C laeuft per
@@ -530,6 +531,17 @@ select.miss{border-color:var(--red)}
        der Upload fehl/wird er abgebrochen, bootet unveraendert mit der
        bisherigen Firmware weiter (siehe src/RC_Common/web_common.cpp). -->
   <!-- v7.30: Werkseinstellung mit Rueckhol-Kopie (RC_Common rcFactoryCard) -->
+  <!-- v7.56: Neustart (RC_Common rc_restart.h, rcRestart in /rc_common.js) -->
+  <div class="card" style="margin-top:10px">
+    <div class="card-title">Neustart</div>
+    <button class="btn btn-s" onclick="rcRestart('restart-msg')">&#8635; Modul neu starten</button>
+    <div id="restart-msg" style="font-size:12px;margin-top:8px"></div>
+    <div style="font-size:12px;color:var(--sub);margin-top:8px">
+      Speichert offene Einstellungen, blendet laufende Sounds aus und startet
+      das Modul neu (auch im Lua-Menue: "Neustart"). Ein eingeschaltetes WLAN
+      ist danach sofort wieder an, die Seite laedt neu, sobald das Modul antwortet.
+    </div>
+  </div>
   <div class="card" style="margin-top:10px">
     <div class="card-title">Werkseinstellung</div>
     <div id="rc-factory"></div>
@@ -615,9 +627,9 @@ select.miss{border-color:var(--red)}
     <button class="btn btn-p" onclick="saveWifi()">Speichern</button>
     <div style="font-size:12px;color:var(--sub);margin-top:8px">
       Modul ist nach jedem Einschalten sofort per WLAN erreichbar, ohne
-      GPIO13-Bootpin oder manuellen Schalter. Ist diese Option aktiv, wirken
-      "WLAN automatisch bei Signalverlust" weiter unten sowie der GPIO13-
-      Bootpin nicht mehr (dort ausgegraut). Eine Aenderung hier wird zwar
+      GPIO13-Jumper oder manuellen Schalter. Ist diese Option aktiv, wirkt
+      "WLAN automatisch bei Signalverlust" weiter unten nicht mehr (dort
+      ausgegraut), und Abziehen des GPIO13-Jumpers schaltet nicht aus. Eine Aenderung hier wird zwar
       sofort gespeichert, wirkt sich aber wie die anderen Einstellungen auf
       dieser Seite erst ab dem naechsten Neustart des Moduls aus - das WLAN
       bleibt also bis dahin im aktuellen Zustand.
@@ -1009,7 +1021,7 @@ function onFunkMode(){
 function delFunkPhrase(){   // v7.49: Bindephrase entfernen, dann gilt wieder die Kennung
 xpost('/api/config',{funk_phrase_clear:1},function(){
 var h=document.getElementById('fk-hint');
-h.textContent='Bindephrase geloescht, es gilt wieder die Kennung (nach einem Neustart).'; h.style.color='var(--green)';
+h.innerHTML='Bindephrase geloescht, es gilt wieder die Kennung (nach einem Neustart). <a href="#" onclick="rcRestart(\'fk-hint\');return false">Jetzt neu starten</a>'; h.style.color='var(--green)';
 loadConfig();
 });
 }
@@ -1019,7 +1031,7 @@ if(!ph.trim()){alert('Bitte die Bindephrase eintragen.');return;}
 xpost('/api/config',{funk_phrase:ph},function(){
 document.getElementById('fk-phrase').value='';
 var h=document.getElementById('fk-hint');
-h.textContent='Bindephrase uebernommen, wirkt nach einem Neustart des Moduls.'; h.style.color='var(--green)';
+h.innerHTML='Bindephrase uebernommen, wirkt nach einem Neustart des Moduls. <a href="#" onclick="rcRestart(\'fk-hint\');return false">Jetzt neu starten</a>'; h.style.color='var(--green)';
 loadConfig();
 });
 }
@@ -1028,7 +1040,7 @@ function saveFunk(){
   var d={funk_id:id,funk_ch:gi('fk-ch'),funk_pwr:gi('fk-pwr'),funk_rate:gi('fk-rate'),funk_back:gi('fk-back')};
   xpost('/api/config',d,function(){
     var h=document.getElementById('fk-hint');
-    h.textContent='Gespeichert, wirkt nach einem Neustart des Moduls.'; h.style.color='var(--green)';
+    h.innerHTML='Gespeichert, wirkt nach einem Neustart des Moduls. <a href="#" onclick="rcRestart(\'fk-hint\');return false">Jetzt neu starten</a>'; h.style.color='var(--green)';
     loadConfig();
   });
 }

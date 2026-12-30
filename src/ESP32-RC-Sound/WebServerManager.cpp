@@ -15,6 +15,7 @@
 #include "wav_check.h"       // v7.28: WAV-Kopf beim Hochladen pruefen
 #include "src/RC_Common/funk_link.h"   // v7.25: Funk (ESP-NOW)
 #include "src/RC_Common/factory_reset.h"   // v7.30: Werkseinstellung
+#include "src/RC_Common/rc_restart.h"      // v7.56: einheitlicher Neustart
 extern FunkLink funk;
 extern uint8_t FunkMode_boot;
 #include <new>
@@ -121,6 +122,13 @@ void WebServerManager::begin(const char* apSsid, const char* apPassword) {
   webCommonRegister(server);
   funk.registerWeb(server);   // v7.25: GET /api/funk, POST /api/funk/reset
   rcFactoryRegister(server);   // v7.30: /api/factory, Werkseinstellung + Rueckholen
+  // v7.56: Neustart (RC_Common rc_restart.h): Antwort geht hinaus, 500 ms
+  // spaeter speichert rcRestartLoop(), blendet aus und startet neu
+  server.on("/api/restart", HTTP_POST, []() {
+    server.sendHeader("Cache-Control", "no-cache");
+    server.send(200, "application/json", "{\"ok\":true}");
+    rcRestartRequest();
+  });
   // Manueller WLAN-Schalter (Web-Tab "WiFi"/Lua "WLAN jetzt").
   server.on("/api/wifi_enable", HTTP_POST, []() { WebServerManager::handleApiWifiEnable(); });
   // Ein fehlgeschlagener AP-Start (z.B. WiFi-Treiber/Heap zum Zeitpunkt des
