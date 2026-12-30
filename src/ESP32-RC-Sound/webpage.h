@@ -627,9 +627,9 @@ select.miss{border-color:var(--red)}
     <button class="btn btn-p" onclick="saveWifi()">Speichern</button>
     <div style="font-size:12px;color:var(--sub);margin-top:8px">
       Modul ist nach jedem Einschalten sofort per WLAN erreichbar, ohne
-      GPIO13-Bootpin oder manuellen Schalter. Ist diese Option aktiv, wirken
-      "WLAN automatisch bei Signalverlust" weiter unten sowie der GPIO13-
-      Bootpin nicht mehr (dort ausgegraut). Eine Aenderung hier wird zwar
+      GPIO13-Jumper oder manuellen Schalter. Ist diese Option aktiv, wirkt
+      "WLAN automatisch bei Signalverlust" weiter unten nicht mehr (dort
+      ausgegraut), und Abziehen des GPIO13-Jumpers schaltet nicht aus. Eine Aenderung hier wird zwar
       sofort gespeichert, wirkt sich aber wie die anderen Einstellungen auf
       dieser Seite erst ab dem naechsten Neustart des Moduls aus - das WLAN
       bleibt also bis dahin im aktuellen Zustand.

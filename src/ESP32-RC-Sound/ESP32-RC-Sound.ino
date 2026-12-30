@@ -1086,6 +1086,7 @@ static const RcFactoryConfig FACTORY_CFG = {FACTORY_NS, 1, FACTORY_KEEP, 2, "ESP
 //   2-5 s = WLAN an/aus, 10-15 s = Werkseinstellung, > 15 s = abgebrochen.
 // Das Modul hat keine Status-LED, Rueckmeldung nur im Serial-Log.
 static FactoryButton bootBtn;
+static WifiJumper   wifiJumper;   // v7.56: GPIO13-Jumper, siehe wifiJumperCheck()
 static void checkFactoryButton(unsigned long now) {
     if (!factoryBtnOn) return;
     uint8_t ev = bootBtn.update(digitalRead(FactoryBtnPin) == LOW, now);
@@ -1160,6 +1161,8 @@ void setup() {
     }
 
     pinMode(WifiPin, INPUT_PULLUP);
+    delay(2);                                              // Pullup einschwingen lassen
+    wifiJumper.begin(digitalRead(WifiPin) == LOW, millis());   // v7.56: Jumper auch im Betrieb
     factoryBtnOn = config.Hardware_Config != 0;   // v7.30
     if (factoryBtnOn) pinMode(FactoryBtnPin, INPUT_PULLUP);
 
@@ -1195,7 +1198,7 @@ void setup() {
         WebServerManager::enableAP();
     } else if (rcRestartKeepAp()) {   // v7.56: gewollter Neustart mit WLAN an
         WebServerManager::enableAP();
-    } else if (!digitalRead(WifiPin)) {
+    } else if (wifiJumper.on()) {
         Serial.println("AP Modus (WifiPin beim Booten auf LOW)...");
         WebServerManager::enableAP();
     }
@@ -1280,6 +1283,21 @@ void wifiFailsafeCheck() {
     }
 }
 
+// v7.56: WLAN-Jumper GPIO13 (wie Ziege-One, alle Hardware-Versionen):
+// gesteckt (beim Start oder im Betrieb) = WLAN an; im Betrieb abgezogen =
+// die Einstellungen gelten wieder ("Dauerhaft an" laesst den AP an, sonst
+// aus, der Auto-Failsafe zaehlt neu). 0,5 s entprellt (RC_Common WifiJumper).
+static void wifiJumperCheck(unsigned long now) {
+    uint8_t ev = wifiJumper.update(digitalRead(WifiPin) == LOW, now);
+    if (ev == WJ_EV_ON && !WebServerManager::isApActive()) {
+        Serial.println("GPIO13-Jumper gesteckt: WLAN an");
+        WebServerManager::enableAP();
+    } else if (ev == WJ_EV_OFF && !config.WifiAlwaysOn && WebServerManager::isApActive()) {
+        Serial.println("GPIO13-Jumper abgezogen: WLAN aus (Einstellungen gelten)");
+        WebServerManager::disableAP();
+    }
+}
+
 // ======== Loop =======================================================
 void loop() {
     currentTime = millis();
@@ -1297,6 +1315,7 @@ void loop() {
     rcFactoryLoop();     // v7.30: Werkseinstellung/Rueckholen, startet danach neu
     rcRestartLoop();     // v7.56: Neustart aus Web/Lua, 500 ms nach der Antwort
     checkFactoryButton(currentTime);
+    wifiJumperCheck(currentTime);   // v7.56
     if (WebServerManager::isApActive()) WebServerManager::Webpage();
 
     // Port B (S.Port/GPS) und Port C (GPS) einlesen (RC_Common, ohne aktive

@@ -237,7 +237,7 @@ Bibliotheksversionen sind in `platformio.ini` fest gepinnt. Die Partitionstabell
 
 Vier Wege zum Access Point:
 
-1. **GPIO 13 beim Einschalten kurz auf GND** — funktioniert immer, auch ganz ohne Sender
+1. **Jumper GPIO 13 auf GND** — beim Einschalten und ab v7.56 auch im Betrieb, funktioniert immer, auch ganz ohne Sender. Wird der Jumper im Betrieb abgezogen, gelten wieder die Einstellungen: bei „Dauerhaft an“ bleibt das WLAN an, sonst geht es aus (der Auto-Failsafe zählt dann neu). 0,5 s entprellt.
 2. **Schalter im Web-Tab „WiFi"** bzw. Lua „WLAN jetzt“ — wirkt sofort, ohne Neustart
 3. **BOOT-Taste des ESP32-Boards im Betrieb** (ab v7.30, nur Platine V2/V3): 2–5 s halten und loslassen schaltet das WLAN an oder aus. Bei V1 ist GPIO0 ein Eingang, dort ist die Taste aus.
 4. **Auto-Failsafe** — schaltet selbsttätig ein, wenn 5–240 s (Standard 60 s) kein gültiges RC-Signal anliegt
@@ -276,7 +276,7 @@ Ab v7.25 gibt es für die Zusatzsounds nur noch **einen Ordner „Sounds“**: o
 |---|---|---|
 | Sound-Upload meldet `sd_locked`, Löschen geht auch nicht | Die WAV-Datei auf der Karte trägt das FAT-Attribut *schreibgeschützt*. Windows übernimmt es beim Kopieren oft unbemerkt — und nur für einzelne Dateien | Am PC prüfen mit `attrib X:\*.wav`, aufheben mit `attrib -r X:\*.wav` |
 | Upload meldet `sd_write` | Karte voll, schreibgeschützt oder defekt | Serial-Log ansehen: die Firmware gibt bei jedem Fehlschlag freien Kartenspeicher, freigegebene Datei-Handles und freien Heap aus |
-| Firmware startet, aber kein AP sichtbar | GPIO 13 beim Start nicht auf LOW | Taster/Brücke gegen GND beim Einschalten, oder Failsafe abwarten |
+| Firmware startet, aber kein AP sichtbar | GPIO 13 nicht auf LOW | Jumper/Brücke GPIO 13 gegen GND stecken (auch im Betrieb), oder Failsafe abwarten |
 | GPS meldet „GPIO27-Konflikt" | Port C und SBUS gleichzeitig aktiv | RC-System auf ELRS (CRSF) stellen, GPS auf Port B legen oder GPS deaktivieren |
 | Port B steht auf CRSF, aber nichts passiert | Die Modulkette (CRSF-Router) läuft nur, wenn Port A CRSF ist | RC-System auf ELRS (CRSF) stellen |
 | „multiple definition of …" beim Kompilieren | `lib/` und `test/` wurden in den Sketch-Ordner kopiert | Nur den Inhalt von `src/` verwenden |

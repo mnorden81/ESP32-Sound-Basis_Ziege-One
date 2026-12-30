@@ -6,6 +6,7 @@ Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getre
 - **Neustart neu: Taste und Lua-Feld.** Bisher ließ sich das Modul nur durch Strom aus neu starten, obwohl Port B/C, Hardware Config und Funk „wirkt nach Neustart“ sagen. Jetzt gibt es die Taste „Modul neu starten“ (über der Werkseinstellung), Links „Jetzt neu starten“ bei Port B/C, Hardware Config und Funk und das Lua-Feld „Neustart“ (Nein/Jetzt, ID 71, wie beim CRSF-Router). Vor dem Neustart speichert das Modul offene Einstellungen und blendet laufende Sounds weich aus (kein Knacken).
 - **Firmware-Update speichert vorher.** Lua-Änderungen der letzten 0,5 s (nach einem Sound-Upload noch länger) gingen beim Neustart nach dem Update verloren. Jetzt speichert das Modul vor jedem Neustart (RC_Common 1.15.0).
 - **WLAN bleibt nach einem Neustart an.** War das WLAN vor dem Neustart an (auch nur per GPIO13, BOOT-Taste, Lua oder Auto-WLAN), ist es danach sofort wieder an. Die Seite wartet, bis das Modul antwortet, und lädt dann neu. Nach Strom aus gilt wie bisher „Dauerhaft an“ bzw. GPIO13.
+- **WLAN-Jumper GPIO 13 auch im Betrieb (alle Hardware-Versionen, wie bei Ziege-One).** Gesteckt (beim Start oder im Betrieb) = WLAN an. Im Betrieb abgezogen = die Einstellungen gelten wieder: bei „Dauerhaft an“ bleibt das WLAN an, sonst geht es aus und der Auto-Failsafe zählt neu. 0,5 s entprellt (RC_Common `WifiJumper`). Die BOOT-Taste bei V2/V3 bleibt unverändert.
 - Noch nicht auf Hardware getestet.
 
 ## v7.55 (RC_Common 1.14.1)
