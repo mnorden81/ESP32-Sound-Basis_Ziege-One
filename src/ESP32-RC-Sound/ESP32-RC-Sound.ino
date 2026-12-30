@@ -112,11 +112,12 @@
 #include "src/RC_Common/wifi_failsafe.h"
 #include "src/RC_Common/funk_link.h"     // v7.25: Funk (ESP-NOW)
 #include "src/RC_Common/factory_reset.h" // v7.30: Werkseinstellung + Rueckhol-Kopie
+#include "src/RC_Common/rc_restart.h"    // v7.56: einheitlicher Neustart
 #include "sound_map.h"
 #include <new>
 #include <esp_heap_caps.h>   // v7.52: heap_caps_get_largest_free_block()
 
-uint16_t Version = 755;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
+uint16_t Version = 756;  // Firmware-Version fuer Web-/Lua-Anzeige: major*100+minor (727 -> "7.27")
 char versionString[6];
 bool gpsPinConflict = false; // true, wenn Port C (GPS) UND SBUS gleichzeitig gewaehlt sind (GPIO27-Konflikt, siehe setup())
 // Ob der AP gerade aktiv ist, wird NICHT hier gespiegelt: loop() fragt dafuer
@@ -381,11 +382,12 @@ static constexpr uint8_t FUNK_FI          = 50;
 static constexpr uint8_t LIPO_FI          = 58;   // v7.29
 static constexpr uint8_t FACTORY_FI       = 61;   // v7.30: Ordner "Werkseinstellung" (61-64)
 static constexpr uint8_t LEAK_FI          = 65;   // v7.32: Leckagesensor (65-70, Ordner Einstellungen)
-static constexpr uint8_t CRSF_PARAM_COUNT = 70;
+static constexpr uint8_t RESTART_FI       = 71;   // v7.56: Neustart (Hauptmenue)
+static constexpr uint8_t CRSF_PARAM_COUNT = 71;
 static_assert(FUNK_FI + 7 + 1 == LIPO_FI, "Lua-Feldnummern nicht lueckenlos");
 static_assert(LIPO_FI + 2 + 1 == FACTORY_FI, "Lua-Feldnummern nicht lueckenlos");
 static_assert(FACTORY_FI + 3 + 1 == LEAK_FI, "Lua-Feldnummern nicht lueckenlos");
-static_assert(LEAK_FI + LEAK_LUA_FIELDS - 1 == CRSF_PARAM_COUNT, "Lua-Feldnummern nicht lueckenlos");
+static_assert(LEAK_FI + LEAK_LUA_FIELDS == RESTART_FI && RESTART_FI == CRSF_PARAM_COUNT, "Lua-Feldnummern nicht lueckenlos");
 
 
 // ── CRSF-Geraeteadresse + Ping-Slot aus der WM-Adresse (Wilhelm-Meier-Schema) ──
@@ -660,6 +662,10 @@ static uint8_t luaGetVolume(uint8_t s)              { return (uint8_t)constrain(
 static void    luaSetVolume(uint8_t s, uint8_t v)   { config.Volumen_Sound[s] = v; markDirty(); }
 static uint8_t luaGetPlayMode(uint8_t s)            { return (uint8_t)constrain(config.Mode_Sound[s], 0, 2); }
 static void    luaSetPlayMode(uint8_t s, uint8_t v) { config.Mode_Sound[s] = v; markDirty(); }
+// v7.56: Lua "Neustart" (RC_Common rc_restart.h): speichert und startet 500 ms
+// spaeter neu, ein eingeschaltetes WLAN bleibt an
+static uint8_t luaGetRestart(uint8_t)            { return rcRestartPending() ? 1 : 0; }
+static void    luaSetRestart(uint8_t, uint8_t v) { if (v) rcRestartRequest(); }
 // "Test Sound" wirkt sofort und wird nicht gespeichert
 static uint8_t luaGetTest(uint8_t s)                { return testSoundActive[s] ? 1 : 0; }
 static void    luaSetTest(uint8_t s, uint8_t v)     { if (v == 1) Sound_on_web[s] = true; testSoundActive[s] = (v == 1); }
@@ -1048,7 +1054,17 @@ static void buildLuaMenu() {
     factoryLuaAdd(m, FACTORY_FI);
     // v7.32: Leckagesensor (RC_Common leak_sensor, gleich in allen Modulen)
     leakLuaAdd(m, LEAK_FI, SETTINGS_FI, &LEAK_HOOKS, 0, 0);   // v7.54: Platz 0, Namen ohne Port (nur Port B)
+    // v7.56: Neustart (wie CRSF-Router), wirkt 500 ms nach der Antwort
+    m.select(RESTART_FI, 0, "Neustart", "Nein;Jetzt", luaGetRestart, luaSetRestart);
 }
+
+// v7.56: einheitlicher Neustart (RC_Common rc_restart.h): offene Einstellungen
+// speichern (auch beim Firmware-Update, vorher gingen Aenderungen der letzten
+// 0,5 s verloren), Sounds weich ausblenden; war der WLAN-AP an, ist er danach
+// sofort wieder an.
+static void restartQuiet() { I2SAudio.FadeAllSounds(); delay(150); }
+static bool restartApActive() { return WebServerManager::isApActive(); }
+static const RcRestartConfig RESTART_CFG = {saveConfig, restartQuiet, restartApActive};
 
 // v7.30: Werkseinstellung (RC_Common factory_reset). Loescht den NVS-
 // Bereich "rcsound" bis auf die Hardware-Variante (hwcfg/hwcfgp) und startet
@@ -1086,6 +1102,7 @@ void setup() {
     Serial.begin(115200);
     loadConfig();
     rcFactoryBegin(FACTORY_CFG);   // v7.30
+    rcRestartBegin(RESTART_CFG);   // v7.56: liest den WLAN-Merker vom letzten Neustart
 
     // v7.52: SD-Karte VOR Funk und WLAN einbinden. Seit dem Funk-Modus
     // WM-Teilnehmer (v7.48) startete der Funk mit 20 dBm vor dem Einbinden
@@ -1175,6 +1192,8 @@ void setup() {
     // Feld "WLAN dauerhaft an").
     if (config.WifiAlwaysOn) {
         Serial.println("WLAN dauerhaft aktiv (config.WifiAlwaysOn) - schalte AP ein...");
+        WebServerManager::enableAP();
+    } else if (rcRestartKeepAp()) {   // v7.56: gewollter Neustart mit WLAN an
         WebServerManager::enableAP();
     } else if (!digitalRead(WifiPin)) {
         Serial.println("AP Modus (WifiPin beim Booten auf LOW)...");
@@ -1276,6 +1295,7 @@ void loop() {
         }
     }
     rcFactoryLoop();     // v7.30: Werkseinstellung/Rueckholen, startet danach neu
+    rcRestartLoop();     // v7.56: Neustart aus Web/Lua, 500 ms nach der Antwort
     checkFactoryButton(currentTime);
     if (WebServerManager::isApActive()) WebServerManager::Webpage();
 
