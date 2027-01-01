@@ -2,6 +2,13 @@
 
 Dieses Repository enthält nur die V7-Linie. Ältere Stände (V5, V6) sind getrennte Projekte und liegen nicht hier. Die Version wird bei jeder Änderung erhöht, weil sie als CRSF „Parameter Version Number“ an den Sender geht. Neueste Version oben, aufgeführt sind die wichtigen Schritte.
 
+## v7.57 (RC_Common 1.15.1)
+- **Fix: Funk (ESP-NOW) brach nach 1–2 Minuten dauerhaft ab, alle Sensoren gingen verloren (RC_Common 1.15.1).** Aufgefallen am RC-Modellbauer-Soundmodul (D1 Mini) als Zentrale: Nach einem kurzen Stau im Funkteil startete die Selbstheilung ESP-NOW neu, danach war die Warteschlange sofort wieder voll, und das Modul startete den Funk bis zu 8-mal pro Sekunde neu. Es kam nichts mehr durch, die Teilnehmer gingen in den Failsafe und die WebUI war kaum noch erreichbar.
+- Jetzt sind höchstens 6 Pakete gleichzeitig unterwegs. Ist das Funkteil voll, wird ein Paket ausgelassen (das nächste Kanal-Frame kommt wenige ms später), das gilt nicht mehr als Fehler. Neu gestartet wird nur noch, wenn 2 s lang gar keine Quittung kommt oder 50 echte Sendefehler hintereinander auftreten, und höchstens einmal je 10 s.
+- Das serielle Protokoll nennt beim ersten Sendefehler und bei jedem Neustart den genauen Fehler, offene Pakete und freien Speicher; `/api/funk` hat dazu `lasterr` und `txbusy`.
+- Gleicher Funk-Code in allen Modulen mit Funk, deshalb überall mit dieser Version.
+- Noch nicht auf Hardware getestet.
+
 ## v7.56 (RC_Common 1.15.0)
 - **Neustart neu: Taste und Lua-Feld.** Bisher ließ sich das Modul nur durch Strom aus neu starten, obwohl Port B/C, Hardware Config und Funk „wirkt nach Neustart“ sagen. Jetzt gibt es die Taste „Modul neu starten“ (über der Werkseinstellung), Links „Jetzt neu starten“ bei Port B/C, Hardware Config und Funk und das Lua-Feld „Neustart“ (Nein/Jetzt, ID 71, wie beim CRSF-Router). Vor dem Neustart speichert das Modul offene Einstellungen und blendet laufende Sounds weich aus (kein Knacken).
 - **Firmware-Update speichert vorher.** Lua-Änderungen der letzten 0,5 s (nach einem Sound-Upload noch länger) gingen beim Neustart nach dem Update verloren. Jetzt speichert das Modul vor jedem Neustart (RC_Common 1.15.0).
